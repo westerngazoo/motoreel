@@ -253,7 +253,10 @@ order: the exporter lands in rotorf-sico first). It holds:
   each object's vertices' bits and materials, in order, for `contornos` and `figura_en` with
   `Capas::PIEL`, `MUSCULO` and `RAYOS`.
 
-This crate's test computes the same and compares bit for bit.
+This crate's test computes the same and compares bit for bit **on the reference's platform**
+(macOS on Apple silicon, where the fbf reels render). `atan2`, `asin` and a rotor's sines and
+cosines are not correctly rounded, and glibc's differ in the last bit (the CI, after the merge of
+R-0023): elsewhere the motors are compared to 1e-12 and the hashes skipped.
 
 ### 2.9 Panics
 
