@@ -31,6 +31,7 @@ mod object;
 pub mod path;
 mod peel;
 pub mod ppm;
+pub mod rig;
 mod prim;
 mod record;
 mod sandwich;
