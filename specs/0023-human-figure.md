@@ -1,6 +1,6 @@
 # SPEC-0023 — The human figure
 
-- **Status:** Draft (revision 2, after the architect's review of revision 1)
+- **Status:** Draft (revision 3, after the architect's review of revision 2)
 - **Realizes:** R-0023
 - **Author:** Claude (main session) with owner
 - **Created:** 2026-12-01
@@ -12,8 +12,9 @@
   `tests/golden/r0023_human_figure.ppm`, `tests/golden/r0023_fbf_reference.txt`); new
   `crates/motoreel/src/rig.rs` (the R-0021 rig helpers, shared); `crates/motoreel/examples/
   anatomy_peel/body.rs` switched to it (output unchanged); new `docs/human-figure.md`;
-  `project-specifics.md` (the format-check command names the new package); the workspace
-  `Cargo.toml`
+  `project-specifics.md` and `.github/workflows/checks.yml` (the format check names
+  `motoreel-humano`, and the workflow also `motoreel-typeset`, which it had drifted from); the
+  workspace `Cargo.toml`; new `crates/motoreel/tests/rig.rs`
 
 ## 1. Motivation
 
@@ -33,8 +34,8 @@ silently.
 four files live in the package (`assets/`, 173 KB) and are embedded with
 `include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/…"))`: no feature flag, no runtime
 loading (a wasm consumer carries the meshes in the binary, which is what it needs). The gates
-in `project-specifics.md` already cover a workspace member for build, test and clippy; the
-format-check command gains `-p motoreel-humano`.
+already cover a workspace member for build, test and clippy; the format check gains
+`-p motoreel-humano` in `project-specifics.md` and in `.github/workflows/checks.yml`.
 
 ### 2.2 The shared rig helpers (`motoreel::rig`, English, no feature)
 
@@ -47,10 +48,12 @@ pub fn joints(tsv: &str) -> Result<Vec<Joint>, RigError>;      // `segment paren
 pub fn segment(part: &str) -> &str;                              // `forearm_r.radius` → `forearm_r`
 pub fn first_materials(obj: &str) -> BTreeMap<String, String>;   // each object's first `usemtl`
 pub fn recolor(mesh: &Mesh, choose: impl Fn([f64; 3]) -> Material) -> Mesh;
-pub enum RigError { Row { line: String } }
+pub enum RigError { Row { number: usize, line: String } }
 ```
 
-The anatomy example switches to them; its frames are byte-identical (its md5 check).
+`recolor`'s `[f64; 3]` is the face's centroid (documented). `crates/motoreel/tests/rig.rs` has a
+correct use and a rejected one of each fallible function. The anatomy example switches to them;
+the PR shows the md5 of each of its frames before and after the switch, equal.
 
 ### 2.3 Loading (`cuerpo.rs`)
 
@@ -61,6 +64,13 @@ impl Cuerpo {
     pub fn junta_en_reposo(&self, seg: &str) -> Option<[f64; 3]>;   // asset frame
 }
 pub fn cuerpo() -> &'static Cuerpo;   // the embedded files, parsed once
+```
+
+**One body.** Every function of the crate works on the embedded body, `cuerpo()`: none takes a
+`&Cuerpo`, so a caller cannot fit one body and draw another. `Cuerpo::parse` is public for the
+adversarial tests and for reading the rig (`junta_en_reposo`); that is its documented use.
+
+```rust
 pub enum ErrorCuerpo { Obj { archivo: &'static str, error: ObjError }, Fila { linea: String }, FaltaJunta { segmento: &'static str } }
 ```
 
@@ -94,15 +104,22 @@ al_mundo_base(seg, p):
     return [−escala · p.z, y, escala · (p.x − H.x)]
 ```
 
-**Stage 2, the arm in two** (`TramosBrazo { brazo, antebrazo }`, optional; new): on top of stage 1,
-with `E`, `W` the fitted elbow and grip of each side, the upper arm's points stretched along y
-about the shoulder by `brazo / (H'.y − E'.y)`, and the forearm's, the hand's and the grip's by
-`antebrazo / (E'.y − G'.y)` about the elbow and then moved with the elbow. Absent, none of these
-operations run, so a figure without it is fbf's to the bit.
+**Stage 2, the arm in two** (`TramosBrazo { brazo, antebrazo }`, optional; new). On each side,
+with `y_H`, `y_E`, `y_G` the shoulder's, the elbow's and the grip's heights after stage 1:
+
+```
+k_superior = brazo / (y_H − y_E);   k_inferior = antebrazo / (y_E − y_G)
+upper_arm:              y' = y_H + (y − y_H) · k_superior
+Δ = (y_H + (y_E − y_H) · k_superior) − y_E           (where the elbow went)
+forearm, hand, grip:    y' = (y_E + (y − y_E) · k_inferior) + Δ
+```
+
+Absent, none of these operations run, so a figure without it is fbf's to the bit. Its range
+(0.5× to 2×) is against the lengths stage 1 gives (`y_H − y_E`, `y_E − y_G`).
 
 **Stage 3, the segments** (`Medidas { muslo, espinilla, tronco, tobillo }`; fbf's
-`humano_sagital::Ajuste`), from the fitted heights `c = cadera.y`, `r = rodilla.y`,
-`h = hombro.y`, `t = tobillo.y` of stages 1–2:
+`humano_sagital::Ajuste`), from the heights `c = cadera.y`, `r = rodilla.y`, `h = hombro.y`,
+`t = tobillo.y` **after stages 1–2 only** (stage 3 never reads its own output):
 
 ```
 k_muslo = muslo / (c − r);  k_espinilla = espinilla / (r − t);
@@ -121,7 +138,8 @@ is not always `q` to the bit, and no special case is added for 1.
 Validation: `Base::new`, `TramosBrazo::new`, `Medidas::new` return `ErrorMedidas::{NoFinito,
 NoPositivo, FueraDeRango} { campo: &'static str, valor: f64 }`; the range is 0.5× to 2× the
 asset's own length (so the effective stretch of stage 3 over a scaled base can exceed 2×:
-documented).
+documented). Their fields are private, read by getters: a value that skipped `new` could divide
+by zero. The factors are computed once, in `Ajuste::new` (same operations, so the same bits).
 
 ### 2.6 Poses (`postura.rs`, `sagital.rs`, `angulos.rs`)
 
@@ -137,9 +155,9 @@ pub trait Postura {
 }
 pub enum Lado { Izquierdo, Derecho }
 pub struct Ajuste { pub base: Base, pub tramos: Option<TramosBrazo>, pub medidas: Option<Medidas> }
-impl Ajuste { pub fn al_mundo(&self, c: &Cuerpo, seg: &str, p: [f64; 3]) -> [f64; 3]; pub fn junta(&self, c: &Cuerpo, seg: &str) -> Option<[f64; 3]>; }
+impl Ajuste { pub fn new(base: Base, tramos: Option<TramosBrazo>, medidas: Option<Medidas>) -> Ajuste; pub fn al_mundo(&self, seg: &str, p: [f64; 3]) -> [f64; 3]; pub fn junta(&self, seg: &str) -> Option<[f64; 3]>; }
 pub fn piel(ropa: &Ropa, p: &dyn Postura, tinta: bool) -> Vec<(String, Mesh, Track)>;
-pub fn mover(malla: &Mesh, f: impl Fn([f64; 3]) -> [f64; 3]) -> Mesh;
+pub fn mover(malla: &Mesh, f: impl Fn([f64; 3]) -> [f64; 3]) -> Result<Mesh, MeshError>;
 ```
 
 An implementation outside the crate (fbf's lateral raise) builds its `al_mundo` on
@@ -148,20 +166,28 @@ name keeps the identity motor (documented).
 
 **`PoseSagital` and `Sagital`** (fbf's `humano_sagital`, its helpers untouched, including the
 sign probe of the turns): `Sagital::new(&PoseSagital, Ajuste) -> Result<Sagital, ErrorPose>`
-rejects, **before any arithmetic**, a point that is not finite and two consecutive joints
-(hip–knee, knee–ankle, shoulder–grip) closer than 1 mm (`ErrorPose::{NoFinito, Coinciden}`),
-so no NaN reaches a motor. `articulacion(seg) -> Option<[f64; 3]>`, `agarre(Lado) -> [f64; 3]`,
-`con_pelvis_encima()`. **What AC6 (a) means exactly:** the drawn hip, knee and ankle are the
-given points to 1e-9 m; the drawn shoulder is `cadera + R(torso)·(H − C)` with `H − C` the fitted
-rest offset from the hip's joint to the shoulder's, to 1e-9 m; the grip is within 0.02 m of the
-given grip point (the grip is 8 mm and 11.5 mm off the wrist's axis).
+validates in two places so no NaN reaches a motor: **before any arithmetic**, every number of
+the pose finite (the points, `torso`, `cabeza`, `pie`, and `Brazos`' fields), the hip, knee and
+ankle 1 mm or more apart in turn, and `Brazos::Rectos { hacia }` not zero; **after the trunk's
+motor and before the arms**, each grip 1 mm or more from its shoulder (the shoulder is computed).
+Errors: `ErrorPose::{NoFinito { campo }, Coinciden { de, a }, SinDireccion}`.
+`articulacion(seg) -> Option<[f64; 3]>`, `agarre(Lado) -> [f64; 3]`, `con_pelvis_encima()`.
+
+**What AC6 (a) means exactly.** The drawn hip, knee and ankle are the given points to 1e-9 m. The
+trunk turns by `torso − atan2(dz, tronco)`, with `dz` the fitted rest offset of the shoulder's
+joint ahead of the hip's, so the hip→shoulder line is exactly at `torso`: the drawn shoulder is
+`cadera + L·(sen torso, cos torso)` in (forward, up), with `L = hypot(tronco, dz)`, to 1e-9 m.
+The grip is within 0.02 m of the given grip point (it is 8 mm and 11.5 mm off the wrist's axis).
+The same expressions are in the tests and in `docs/human-figure.md`.
 
 **`Angulos`** (new): `Angulos::new(ajuste: Ajuste, giros: &[(&str, Motor3)], lugar: Motor3,
 manos: Manos, lado: Option<Lado>) -> Result<Angulos, ErrorPose>`. Each `Motor3` is a rotor about
 the origin (its angle in radians, garust's convention), applied at the segment's **fitted**
 joint as `T(j)·R·T(−j)`, relative to its parent, composed root to leaf by the `parent` column of
-`joints.tsv` (one source, not a chain written by hand), then placed by `lugar`. An unknown
-segment is `ErrorPose::Segmento`. `Manos::{Abiertas, Cerradas}` sets `puno`. It shares no helper
+`joints.tsv` (one source, not a chain written by hand), then placed by `lugar`. The rotor's axes
+are the world's at the fitted rest pose. Rejected, each as an `ErrorPose`: an unknown segment
+(`Segmento`), a segment named twice (`Repetido`), a grip (`SinPartes`: it has no parts to
+turn), and a motor that moves the origin (`NoEsRotor`: its translation is checked to 1e-12). `Manos::{Abiertas, Cerradas}` sets `puno`. It shares no helper
 with `Sagital`.
 
 ### 2.7 Layers (`capas.rs`)
@@ -177,6 +203,7 @@ pub struct Carne { pub musculo: Material, pub sombra: Material, pub carga: Mater
 pub enum Grupo { Deltoides, Pectoral, Dorsal, Trapecio, Biceps, Triceps, Antebrazo, Abdomen, Gluteo, Cuadriceps, Isquiotibiales, Pantorrilla }
 pub enum Huesos { Ninguno, Vistos, Rayos }
 pub struct Capas { pub piel: Option<f64>, pub musculo: f64, pub enciende: [Option<(Grupo, f64)>; 3], pub hueso: Huesos, pub fondo: Option<f64> }
+impl Capas { pub const PIEL: Capas; pub const MUSCULO: Capas; pub const RAYOS: Capas; pub fn con(self, g: Grupo, k: f64) -> Capas; }
 pub const APAGA: f64 = 0.25;
 pub const TINTA_SE_VA: f64 = 0.14;
 pub fn contornos(ropa: &Ropa, p: &dyn Postura, piel: Option<f64>) -> Vec<Object>;
@@ -192,18 +219,28 @@ composed this way.
 
 ### 2.8 Byte identity with fbf
 
-`tests/golden/r0023_fbf_reference.txt` is exported from rotorf-sico at the commit of its merge
-of 2026-12-01 by a small test there: for the fbf inputs (`Base { 0.818 · 1.75, 0.372 · 1.75 }`,
-`Medidas` = Winter's lengths for 1.75 m, as `f64` literals), the `to_bits` of `Sagital`'s motors
-for a squat and a leg press at k ∈ {0, 0.5, 1}, and a hash of the vertices and materials of
-`figura_en` and `contornos` for `Capas::PIEL`, `MUSCULO` and `RAYOS`. This crate's test computes
-the same and compares bit for bit.
+`tests/golden/r0023_fbf_reference.txt` is exported from rotorf-sico by a test there, at the
+commit of its merge of 2026-12-01, **before** this crate's red test is written (the loop's
+order: the exporter lands in rotorf-sico first). It holds:
+
+- **the inputs as bits**: `Base`'s two numbers as fbf computes them (`monito::alto_hombro()`,
+  `lateral::brazo()`) and `Medidas`' four (Winter's for 1.75 m), each `f64::to_bits` in hex; this
+  crate's test reads them from the file, never rewrites them in decimal;
+- **neutral looks**: `Ropa` and `Carne` built in both repos from the same literal RGB triples
+  (none of fbf's palette), so the hash depends on geometry and order, not on a brand;
+- **the outputs**: the `to_bits` of `Sagital`'s motors for a squat and a leg press at
+  k ∈ {0, 0.5, 1}, and an FNV-1a 64-bit hash (written out in `tests/common`, no dependency) of
+  each object's vertices' bits and materials, in order, for `contornos` and `figura_en` with
+  `Capas::PIEL`, `MUSCULO` and `RAYOS`.
+
+This crate's test computes the same and compares bit for bit.
 
 ### 2.9 Panics
 
-One reachable by design: none. Unreachable, each with its message: `cuerpo()` on the embedded
-bytes (2.3); `Mesh::new` in `mover` (an affine map of a valid convex mesh keeps it valid);
-binding the asset's names in `piel` (`Ropa` covers every name the asset uses, tested);
+Reachable by a caller: none (`mover` returns its `MeshError`). Unreachable, each with its
+message: `cuerpo()` on the embedded bytes (2.3); `mover` called inside the crate with the fit's
+affine maps of the embedded meshes; binding the embedded asset's names in `piel` (`Ropa` covers
+every name it uses, tested; no other body can reach `piel`, 2.3);
 `Peel::new` with constant arguments; `with_opacity` on values clamped to [0, 1];
 `Peel::apply` on valid meshes.
 
@@ -234,17 +271,16 @@ pub use sagital::{Brazos, PoseSagital, Sagital};
 
 // crates/motoreel-humano/src/ajuste.rs (stage 1, as fbf writes it)
 impl Ajuste {
-    pub fn al_mundo(&self, c: &Cuerpo, seg: &str, p: [f64; 3]) -> [f64; 3] {
-        let h = c.hombro();
-        let (escala, k_brazo) = self.base.factores(c);
+    pub fn al_mundo(&self, seg: &str, p: [f64; 3]) -> [f64; 3] {
+        let (h, escala, k_brazo) = (self.hombro, self.escala, self.k_brazo);   // computed in `Ajuste::new`
         let mut y = escala * p[1];
         if es_brazo(seg) {
             let yh = escala * h[1];
             y = yh + k_brazo * (y - yh);
         }
         let q = [-escala * p[2], y, escala * (p[0] - h[0])];
-        let q = self.tramos.map_or(q, |t| t.estira(c, &self.base, seg, q));
-        self.medidas.map_or(q, |m| m.estira(c, self, seg, q))
+        let q = self.tramos.map_or(q, |t| t.estira(&self.factores_tramos, seg, q));
+        self.medidas.map_or(q, |m| m.estira(&self.factores_medidas, seg, q))   // heights of stages 1–2
     }
 }
 ```
@@ -264,16 +300,16 @@ None.
 
 | R-0023 | Test (`crates/motoreel-humano/tests/r0023_human_figure.rs`) |
 |---|---|
-| AC1 | `ac1::the_asset_is_the_reviewed_bytes` (SHA-256 of the four files) |
+| AC1 | `ac1::the_asset_is_the_reviewed_bytes` (SHA-256 of the four files, by a FIPS 180-4 helper of about 60 lines in `tests/common` with its own test vectors; no dependency: `sha2` was rejected to keep the graph at `motoreel` and `garust`) |
 | AC2 | `ac2::every_asset_file_has_a_licence_row` |
 | AC3 | `ac3::every_part_rides_a_segment_inside_its_skin`, `ac3::every_part_is_wound_outward`, `ac3::each_hand_comes_open_and_closed`, `ac3::a_rig_without_a_shoulder_is_an_error` (helpers in `tests/common`; R-0021's are in another crate's tests and cannot be shared) |
 | AC4 | `ac4::a_plane_separates_each_landmark_from_each_muscle`, `ac4::the_layers_stay_low_poly`, `ac4::muscles_are_glass_and_bones_inner` |
 | AC5 | `ac5::the_fit_puts_the_joints_at_the_lengths` (each stage), `ac5::the_arm_in_two_puts_the_elbow_and_the_grip_at_their_lengths`, `ac5::bad_lengths_are_typed_errors_naming_the_field`, `ac5::the_assets_own_lengths_are_the_identity` (1e-15 relative) |
-| AC6 | `ac6::a_sagittal_pose_puts_the_joints_on_its_points` (three depths: hip, knee, ankle, shoulder to 1e-9 m), `ac6::the_arm_reaches_its_grip` (0.02 m), `ac6::coincident_or_non_finite_points_are_rejected`, `ac6::turning_the_thigh_moves_knee_and_ankle_rigidly` (1e-12), `ac6::turning_the_shank_leaves_hip_and_knee`, `ac6::no_turn_is_the_fitted_rest`, `ac6::an_unknown_segment_is_an_error` |
+| AC6 | `ac6::a_sagittal_pose_puts_the_joints_on_its_points` (three depths: hip, knee, ankle and the shoulder of 2.6, to 1e-9 m), `ac6::the_arm_reaches_its_grip` (0.02 m), `ac6::bad_poses_are_rejected` (non-finite, coincident, `Rectos` of zero, a grip on its shoulder), `ac6::turning_the_thigh_moves_knee_and_ankle_rigidly` (1e-12), `ac6::turning_the_shank_leaves_hip_and_knee`, `ac6::no_turn_is_the_fitted_rest`, `ac6::bad_turns_are_rejected` (unknown, repeated, a grip, a translation) |
 | AC7 | `ac7::layers_give_the_parts_asked_for`, `ac7::batches_come_in_order` (on the composed sequence), `ac7::a_limb_group_lights_the_working_side` (with a local `Postura` whose `lado` is `Some`), `ac7::levels_are_clamped` |
 | AC8 | `ac8::the_contract_names_every_segment_and_group` |
 | AC9 | `ac9::two_renders_and_four_threads_are_byte_identical`, `ac9::the_golden_matches`, `ac9::the_fbf_reference_matches_bit_for_bit` (2.8) |
-| AC10 | `cargo tree -p motoreel-humano` shows `motoreel` and `garust` only; `motoreel`'s own frames and the anatomy example unchanged |
+| AC10 | `cargo tree -p motoreel-humano -e normal` shows `motoreel` and `garust` only; `motoreel`'s own frames and the anatomy example's (md5 before and after) unchanged; `crates/motoreel/tests/rig.rs`: `joints_reads_the_rig`, `a_bad_row_is_an_error_with_its_number`, `segment_of_a_part`, `first_materials`, `recolor_by_centroid` |
 
 ## 7. Decision log
 
@@ -283,7 +319,12 @@ None.
 | 2026-12-01 | The rig helpers move to `motoreel::rig`, the anatomy example switches to them | The architect (finding 9): this crate would have been the third copy |
 | 2026-12-01 | `Cuerpo::parse` fallible, `cuerpo()` with one justified panic; `Sagital::new` and `Angulos::new` validate before computing; joints by name return `Option` | The architect (findings 5, 6): no caller-reachable panic or silent NaN |
 | 2026-12-01 | A bit-for-bit reference exported from fbf | The architect (finding 4): the reason to port the code as it is, made a test |
+| 2026-12-01 | One embedded body: no function takes a `&Cuerpo` | The architect (revision 2, finding 3, option a): a caller cannot fit one body and draw another, and the binding stays unreachable |
+| 2026-12-01 | SHA-256 and FNV-1a written in `tests/common`, no dependency | `sha2` rejected: the crate's graph stays `motoreel` and `garust` (AC10) |
 
 ## Changelog
 
-- 2026-12-01: drafted; revision 2 after the architect's review (all 14 findings addressed).
+- 2026-12-01: drafted; revision 2 after the architect's review (all 14 findings addressed);
+  revision 3 (the shoulder's formula, `mover` fallible, one body, the fbf reference's inputs and
+  looks, stage 2 written out, validation, `Angulos`' rejections, the test helpers, `rig`'s tests,
+  private fields, the CI workflow).
