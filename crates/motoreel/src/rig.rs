@@ -26,7 +26,9 @@ pub enum RigError {
 impl std::fmt::Display for RigError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            RigError::Row { number, line } => write!(f, "joints.tsv line {number}: bad row {line:?}"),
+            RigError::Row { number, line } => {
+                write!(f, "joints.tsv line {number}: bad row {line:?}")
+            }
         }
     }
 }
@@ -48,8 +50,15 @@ pub fn joints(tsv: &str) -> Result<Vec<Joint>, RigError> {
             let c: Vec<&str> = l.split('\t').collect();
             let n = |k: usize| c.get(k).and_then(|s| s.trim().parse::<f64>().ok());
             match (c.len(), n(2), n(3), n(4)) {
-                (5, Some(x), Some(y), Some(z)) => Ok(Joint { segment: c[0].to_string(), parent: (c[1] != "-").then(|| c[1].to_string()), at: [x, y, z] }),
-                _ => Err(RigError::Row { number: i + 1, line: l.to_string() }),
+                (5, Some(x), Some(y), Some(z)) => Ok(Joint {
+                    segment: c[0].to_string(),
+                    parent: (c[1] != "-").then(|| c[1].to_string()),
+                    at: [x, y, z],
+                }),
+                _ => Err(RigError::Row {
+                    number: i + 1,
+                    line: l.to_string(),
+                }),
             }
         })
         .collect()
@@ -105,5 +114,6 @@ pub fn recolor(mesh: &Mesh, choose: impl Fn([f64; 3]) -> Material) -> Mesh {
             MeshFace::new(f.indices.clone(), i)
         })
         .collect();
-    Mesh::new(vs.to_vec(), faces, mats).unwrap_or_else(|e| panic!("a recoloured valid mesh is valid: {e}"))
+    Mesh::new(vs.to_vec(), faces, mats)
+        .unwrap_or_else(|e| panic!("a recoloured valid mesh is valid: {e}"))
 }
