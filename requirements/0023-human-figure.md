@@ -1,6 +1,6 @@
 # R-0023 — The human figure («la figura humana»)
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** MC (the creator pipeline)
 - **Owner:** Gustavo Delgadillo (westerngazoo)
 - **Created:** 2026-12-01
@@ -101,7 +101,7 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
 - ~~OQ-1. The generator's licence.~~ Settled 2026-12-01: the scripts stay out of the
   repository; only their output and its provenance come in.
 - ~~OQ-2. The API's language.~~ Settled 2026-12-01: Spanish, as the fbf code.
-- **OQ-3. Where the fbf reels read it from.** Proposal: as they read `assets/anatomy/` today
+- ~~OQ-3. Where the fbf reels read it from.~~ Settled 2026-12-01, as proposed: as they read `assets/anatomy/` today
   (the `FBF_MOTOREEL_ASSETS` path), and the fbf code replaced by the library in a follow-up PR
   in rotorf-sico, with every packaged reel's video stream unchanged.
 
@@ -112,7 +112,8 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
 | 2026-12-01 | Move the human figure from rotorf-sico to motoreel, in three steps: the asset, the fit and the poses as a library, the written contract | The owner: «ok dale con el plan» (the plan proposed after «¿Prensa o sentadilla?») |
 | 2026-12-01 | **The Blender scripts stay out of the repository** (OQ-1) | The owner. They import the MPFB add-on (GPL); this repository is public and MIT OR Apache-2.0. Only the CC0-derived output and its provenance come in |
 | 2026-12-01 | **The module's API is in Spanish** (OQ-2) | The owner, against the recommendation (English, as the rest of motoreel). It keeps the names of the reviewed fbf code |
+| 2026-12-01 | **Accepted**, with OQ-3 as proposed | The owner: «Aceptado» |
 
 ## Changelog
 
-- 2026-12-01: drafted.
+- 2026-12-01: drafted; accepted.
