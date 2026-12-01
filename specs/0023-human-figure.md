@@ -1,6 +1,6 @@
 # SPEC-0023 — The human figure
 
-- **Status:** Draft (revision 4, after the architect's review of revision 3; approved by the architect on these changes)
+- **Status:** Draft (revision 5, during implementation: the chain of `Angulos` and three small additions, §7; revision 4 approved by the architect)
 - **Realizes:** R-0023
 - **Author:** Claude (main session) with owner
 - **Created:** 2026-12-01
@@ -191,8 +191,19 @@ joint as `T(j)·R·T(−j)`, relative to its parent, composed root to leaf by th
 are the world's at the fitted rest pose. Rejected, each as an `ErrorPose`: an unknown segment
 (`Segmento`), a segment named twice (`Repetido`), a grip (`SinPartes`: it has no parts to
 turn), and a motor that moves the origin (`NoEsRotor`: the origin, transformed by the motor, must lie
-within 1e-12 m of itself). `Manos::{Abiertas, Cerradas}` sets `puno`. It shares no helper
-with `Sagital`.
+within 1e-12 m of itself, and finite). `Manos::{Abiertas, Cerradas}` sets `puno`. It shares
+no helper with `Sagital`.
+
+**The chain (revision 5).** Stage 3 stretches each segment about its own joint, so with
+`Medidas` the segments do not meet at rest (the thigh's lower end is not the shank's joint;
+`Sagital` hides it by placing every joint on the model's point). `Angulos` therefore carries each
+segment's joint to where its parent's stretch puts it: `G(seg) = G(parent) · T(e) · R · T(−j)`,
+`j = Ajuste::al_mundo(seg, rest joint)`, `e = Ajuste::al_mundo(parent, rest joint)` (`e = j` at the
+root). Stages 1 and 2 are continuous at every joint, so without stage 3 `e = j` and the chain is
+the fitted rest. With stage 3 the posed figure is one chain whose hip–knee, knee–ankle and
+hip–shoulder distances are the given lengths, hanging from the shoulders (kept at the base's
+height); `lugar` places it. `Angulos::articulacion` is the chained joint. No fbf byte is at stake:
+`Angulos` is new.
 
 ### 2.7 Layers (`capas.rs`)
 
@@ -309,12 +320,12 @@ None.
 | AC2 | `ac2::every_asset_file_has_a_licence_row` |
 | AC3 | `ac3::every_part_rides_a_segment_inside_its_skin`, `ac3::every_part_is_wound_outward`, `ac3::each_hand_comes_open_and_closed`, `ac3::a_rig_without_a_shoulder_is_an_error` (helpers in `tests/common`; R-0021's are in another crate's tests and cannot be shared) |
 | AC4 | `ac4::a_plane_separates_each_landmark_from_each_muscle`, `ac4::the_layers_stay_low_poly`, `ac4::muscles_are_glass_and_bones_inner` |
-| AC5 | `ac5::the_fit_puts_the_joints_at_the_lengths` (each stage), `ac5::the_arm_in_two_puts_the_elbow_and_the_grip_at_their_lengths`, `ac5::bad_lengths_are_typed_errors_naming_the_field`, `ac5::the_assets_own_lengths_are_the_identity` (1e-15 relative) |
-| AC6 | `ac6::a_sagittal_pose_puts_the_joints_on_its_points` (three depths: hip, knee, ankle and the shoulder of 2.6, to 1e-9 m), `ac6::the_arm_reaches_its_grip` (0.02 m), `ac6::bad_poses_are_rejected` (non-finite, coincident, `Rectos` of zero, a grip on its shoulder), `ac6::turning_the_thigh_moves_knee_and_ankle_rigidly` (1e-12), `ac6::turning_the_shank_leaves_hip_and_knee`, `ac6::no_turn_is_the_fitted_rest`, `ac6::bad_turns_are_rejected` (unknown, repeated, a grip, a translation) |
+| AC5 | `ac5::the_fit_puts_the_joints_at_the_lengths` (each stage; stage 3 on the rest chain of `Angulos`), `ac5::the_arm_in_two_puts_the_elbow_and_the_grip_at_their_lengths`, `ac5::bad_lengths_are_typed_errors_naming_the_field`, `ac5::the_assets_own_lengths_are_the_identity` (1e-15 relative) |
+| AC6 | `ac6::a_sagittal_pose_puts_the_joints_on_its_points` (three depths: hip, knee, ankle and the shoulder of 2.6, to 1e-9 m), `ac6::the_arm_reaches_its_grip` (0.02 m), `ac6::bad_poses_are_rejected` (non-finite, coincident, `Rectos` of zero, a grip on its shoulder), `ac6::turning_the_thigh_moves_knee_and_ankle_rigidly` (1e-12), `ac6::turning_the_shank_leaves_hip_and_knee`, `ac6::no_turn_is_the_fitted_rest` (stages 1–2), `ac6::bad_turns_are_rejected` (unknown, repeated, a grip, a translation) |
 | AC7 | `ac7::layers_give_the_parts_asked_for`, `ac7::batches_come_in_order` (on the composed sequence), `ac7::a_limb_group_lights_the_working_side` (with a local `Postura` whose `lado` is `Some`), `ac7::levels_are_clamped` |
 | AC8 | `ac8::the_contract_names_every_segment_and_group` |
 | AC9 | `ac9::two_renders_and_four_threads_are_byte_identical`, `ac9::the_golden_matches`, `ac9::the_fbf_reference_matches_bit_for_bit` (2.8) |
-| AC10 | `cargo tree -p motoreel-humano -e normal` shows `motoreel` and `garust` only; `motoreel`'s own frames and the anatomy example's (md5 before and after) unchanged; `crates/motoreel/tests/rig.rs`: `joints_reads_the_rig`, `a_bad_row_is_an_error_with_its_number`, `segment_of_a_part`, `first_materials`, `recolor_by_centroid` |
+| AC10 | `cargo tree -p motoreel-humano -e normal` shows `motoreel` and `garust` only; `motoreel`'s own frames and the anatomy example's (md5 before and after) unchanged; `crates/motoreel/tests/rig.rs`: `joints_reads_the_rig`, `a_bad_row_is_an_error_with_its_number`, `segment_of_a_part`, `first_materials_by_object`, `recolor_by_centroid` |
 
 ## 7. Decision log
 
@@ -326,6 +337,7 @@ None.
 | 2026-12-01 | A bit-for-bit reference exported from fbf | The architect (finding 4): the reason to port the code as it is, made a test |
 | 2026-12-01 | One embedded body: no function takes a `&Cuerpo` | The architect (revision 2, finding 3, option a): a caller cannot fit one body and draw another, and the binding stays unreachable |
 | 2026-12-01 | SHA-256 and FNV-1a written in `tests/common`, no dependency | `sha2` rejected: the crate's graph stays `motoreel` and `garust` (AC10) |
+| 2026-12-01 | **Revision 5.** `Angulos` chains each joint to its parent's stretch (§2.6); `TramosBrazo::de(&Base)` (the identity, as `Medidas::de`) and getters on `Ajuste` (`base`, `tramos`, `medidas`); `NoEsRotor` also for a non-finite motor | Found in the red/green loop: with stage 3, joint angles about each segment's own joint left the legs apart at rest, the case an app fitting a person needs. To review by the architect on the PR |
 | 2026-12-01 | `piel`, `contornos`, `figura_en` return `Result<_, MeshError>`; `Ajuste`'s fields private; `Sagital` without `Medidas` uses `Medidas::de(&Base)`; `ErrorCuerpo::Rig(RigError)` | The architect (revision 3): no panic a foreign `Postura` can reach, no stale cache, a defined default, the row number kept. Approved on these changes |
 
 ## Changelog
@@ -334,4 +346,5 @@ None.
   revision 3 (the shoulder's formula, `mover` fallible, one body, the fbf reference's inputs and
   looks, stage 2 written out, validation, `Angulos`' rejections, the test helpers, `rig`'s tests,
   private fields, the CI workflow); revision 4 (fallible drawing, private `Ajuste`, `Sagital`'s
-  default lengths, `ErrorCuerpo::Rig`). Architect: APPROVE.
+  default lengths, `ErrorCuerpo::Rig`). Architect: APPROVE. Revision 5 (the chain of `Angulos`,
+  `TramosBrazo::de`, `Ajuste`'s getters).
