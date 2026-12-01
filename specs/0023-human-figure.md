@@ -1,6 +1,6 @@
 # SPEC-0023 — The human figure
 
-- **Status:** Draft (revision 5, during implementation: the chain of `Angulos` and three small additions, §7; revision 4 approved by the architect)
+- **Status:** Approved by the architect (revision 5, on the PR review); the AC4 rewording awaits the owner
 - **Realizes:** R-0023
 - **Author:** Claude (main session) with owner
 - **Created:** 2026-12-01
@@ -343,8 +343,8 @@ None.
 | 2026-12-01 | A bit-for-bit reference exported from fbf | The architect (finding 4): the reason to port the code as it is, made a test |
 | 2026-12-01 | One embedded body: no function takes a `&Cuerpo` | The architect (revision 2, finding 3, option a): a caller cannot fit one body and draw another, and the binding stays unreachable |
 | 2026-12-01 | SHA-256 and FNV-1a written in `tests/common`, no dependency | `sha2` rejected: the crate's graph stays `motoreel` and `garust` (AC10) |
-| 2026-12-01 | Revision 5, after the PR review: the required segments complete; `posado` and `P2` listed; the head's landmarks ordered by batch (R-0023 AC4 worded so); the reference compares matrices | The architect (findings 2, 3, 6) and `qa` (the skull and jaw touch the neck's muscle) |
 | 2026-12-01 | **Revision 5.** `Angulos` chains each joint to its parent's stretch (§2.6); `TramosBrazo::de(&Base)` (the identity, as `Medidas::de`) and getters on `Ajuste` (`base`, `tramos`, `medidas`); `NoEsRotor` also for a non-finite motor | Found in the red/green loop: with stage 3, joint angles about each segment's own joint left the legs apart at rest, the case an app fitting a person needs. To review by the architect on the PR |
+| 2026-12-01 | Revision 5, after the PR review: the required segments complete; `posado` and `P2` listed; the head's landmarks ordered by batch (R-0023 AC4 worded so); the reference compares matrices | The architect (findings 2, 3, 6) and `qa` (the skull and jaw touch the neck's muscle) |
 | 2026-12-01 | `piel`, `contornos`, `figura_en` return `Result<_, MeshError>`; `Ajuste`'s fields private; `Sagital` without `Medidas` uses `Medidas::de(&Base)`; `ErrorCuerpo::Rig(RigError)` | The architect (revision 3): no panic a foreign `Postura` can reach, no stale cache, a defined default, the row number kept. Approved on these changes |
 
 ## Changelog

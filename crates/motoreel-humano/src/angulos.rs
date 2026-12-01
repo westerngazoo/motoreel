@@ -59,7 +59,7 @@ fn cadena(seg: &str, cx: &Contexto<'_>, hechos: &mut BTreeMap<String, Motor3>) -
     }
     let reposo = cuerpo()
         .junta_en_reposo(seg)
-        .unwrap_or_else(|| panic!("`seg` is a row of the embedded rig, or its parent: `{seg}`"));
+        .unwrap_or_else(|| panic!("a row of the embedded rig, or its parent: `{seg}`"));
     let j = cx.ajuste.al_mundo(seg, reposo);
     let (arriba, e) = match cx.padres.get(seg).copied().flatten() {
         Some(p) => (cadena(p, cx, hechos), cx.ajuste.al_mundo(p, reposo)),

@@ -150,7 +150,7 @@ face) and `muscle_other` (the filling cores and the remaining volumes).
 
 ### The landmark bones
 
-`inner_landmark` marks a bone no muscle covers or touches, so it shows with the muscles on: the
+`inner_landmark` marks a bone no muscle covers, and none touches but the head's (below), so it shows with the muscles on: the
 skull and the jaw (`head.skull`, `head.jaw`), the humerus' lower end, the wrist, the hand, the
 femur's lower end, the kneecap, the tibia's head, its face and its lower end, and the foot, on
 each side. On the body, a face plane separates each from every neighbouring muscle, so motoreel
