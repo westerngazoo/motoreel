@@ -52,7 +52,7 @@ jobs:
       # (project-specifics.md).
       - name: format
         working-directory: motoreel
-        run: cargo fmt -p motoreel --check
+        run: cargo fmt -p motoreel -p motoreel-typeset -p motoreel-humano --check
 
       # A skip here would be a false pass: the runner has ffmpeg, so if
       # the probe still skipped, the probe is broken and R-0006's central
