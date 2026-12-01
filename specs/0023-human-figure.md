@@ -1,6 +1,6 @@
 # SPEC-0023 — The human figure
 
-- **Status:** Draft (revision 3, after the architect's review of revision 2)
+- **Status:** Draft (revision 4, after the architect's review of revision 3; approved by the architect on these changes)
 - **Realizes:** R-0023
 - **Author:** Claude (main session) with owner
 - **Created:** 2026-12-01
@@ -71,7 +71,7 @@ pub fn cuerpo() -> &'static Cuerpo;   // the embedded files, parsed once
 adversarial tests and for reading the rig (`junta_en_reposo`); that is its documented use.
 
 ```rust
-pub enum ErrorCuerpo { Obj { archivo: &'static str, error: ObjError }, Fila { linea: String }, FaltaJunta { segmento: &'static str } }
+pub enum ErrorCuerpo { Obj { archivo: &'static str, error: ObjError }, Rig(RigError), FaltaJunta { segmento: &'static str } }
 ```
 
 `parse` requires the segments the module reads by name (`upper_arm_l`, `upper_arm_r`, `grip_l`,
@@ -154,9 +154,9 @@ pub trait Postura {
     fn pelvis_encima(&self) -> bool { false }
 }
 pub enum Lado { Izquierdo, Derecho }
-pub struct Ajuste { pub base: Base, pub tramos: Option<TramosBrazo>, pub medidas: Option<Medidas> }
+pub struct Ajuste { /* base, tramos, medidas and the factors computed from them: private, read by getters (a field changed after `new` would leave the factors stale) */ }
 impl Ajuste { pub fn new(base: Base, tramos: Option<TramosBrazo>, medidas: Option<Medidas>) -> Ajuste; pub fn al_mundo(&self, seg: &str, p: [f64; 3]) -> [f64; 3]; pub fn junta(&self, seg: &str) -> Option<[f64; 3]>; }
-pub fn piel(ropa: &Ropa, p: &dyn Postura, tinta: bool) -> Vec<(String, Mesh, Track)>;
+pub fn piel(ropa: &Ropa, p: &dyn Postura, tinta: bool) -> Result<Vec<(String, Mesh, Track)>, MeshError>;
 pub fn mover(malla: &Mesh, f: impl Fn([f64; 3]) -> [f64; 3]) -> Result<Mesh, MeshError>;
 ```
 
@@ -172,6 +172,9 @@ ankle 1 mm or more apart in turn, and `Brazos::Rectos { hacia }` not zero; **aft
 motor and before the arms**, each grip 1 mm or more from its shoulder (the shoulder is computed).
 Errors: `ErrorPose::{NoFinito { campo }, Coinciden { de, a }, SinDireccion}`.
 `articulacion(seg) -> Option<[f64; 3]>`, `agarre(Lado) -> [f64; 3]`, `con_pelvis_encima()`.
+The joints `Sagital` uses come from `Ajuste::junta`; the four lengths its motors use are those of
+the `Ajuste`'s `Medidas`, or, when it has none, `Medidas::de(&Base)` (the lengths stages 1–2
+give). For fbf's inputs both are the same bits (the reference of 2.8 checks it).
 
 **What AC6 (a) means exactly.** The drawn hip, knee and ankle are the given points to 1e-9 m. The
 trunk turns by `torso − atan2(dz, tronco)`, with `dz` the fitted rest offset of the shoulder's
@@ -187,7 +190,8 @@ joint as `T(j)·R·T(−j)`, relative to its parent, composed root to leaf by th
 `joints.tsv` (one source, not a chain written by hand), then placed by `lugar`. The rotor's axes
 are the world's at the fitted rest pose. Rejected, each as an `ErrorPose`: an unknown segment
 (`Segmento`), a segment named twice (`Repetido`), a grip (`SinPartes`: it has no parts to
-turn), and a motor that moves the origin (`NoEsRotor`: its translation is checked to 1e-12). `Manos::{Abiertas, Cerradas}` sets `puno`. It shares no helper
+turn), and a motor that moves the origin (`NoEsRotor`: the origin, transformed by the motor, must lie
+within 1e-12 m of itself). `Manos::{Abiertas, Cerradas}` sets `puno`. It shares no helper
 with `Sagital`.
 
 ### 2.7 Layers (`capas.rs`)
@@ -206,8 +210,8 @@ pub struct Capas { pub piel: Option<f64>, pub musculo: f64, pub enciende: [Optio
 impl Capas { pub const PIEL: Capas; pub const MUSCULO: Capas; pub const RAYOS: Capas; pub fn con(self, g: Grupo, k: f64) -> Capas; }
 pub const APAGA: f64 = 0.25;
 pub const TINTA_SE_VA: f64 = 0.14;
-pub fn contornos(ropa: &Ropa, p: &dyn Postura, piel: Option<f64>) -> Vec<Object>;
-pub fn figura_en(ropa: &Ropa, carne: &Carne, p: &dyn Postura, c: Capas, con: Vec<Object>) -> Vec<Object>;
+pub fn contornos(ropa: &Ropa, p: &dyn Postura, piel: Option<f64>) -> Result<Vec<Object>, MeshError>;
+pub fn figura_en(ropa: &Ropa, carne: &Carne, p: &dyn Postura, c: Capas, con: Vec<Object>) -> Result<Vec<Object>, MeshError>;
 ```
 
 **The composition contract** (rustdoc and `docs/human-figure.md`): a scene adds
@@ -237,10 +241,11 @@ This crate's test computes the same and compares bit for bit.
 
 ### 2.9 Panics
 
-Reachable by a caller: none (`mover` returns its `MeshError`). Unreachable, each with its
-message: `cuerpo()` on the embedded bytes (2.3); `mover` called inside the crate with the fit's
-affine maps of the embedded meshes; binding the embedded asset's names in `piel` (`Ropa` covers
-every name it uses, tested; no other body can reach `piel`, 2.3);
+Reachable by a caller: none. `mover`, `piel`, `contornos` and `figura_en` return the
+`MeshError` a pose's `al_mundo` can cause (a `Postura` from outside the crate may not be affine
+or finite); the fbf binaries `expect` it, which changes no byte. Unreachable, each with its
+message: `cuerpo()` on the embedded bytes (2.3); binding the embedded asset's names in `piel`
+(`Ropa` covers every name it uses, tested; no other body can reach `piel`, 2.3);
 `Peel::new` with constant arguments; `with_opacity` on values clamped to [0, 1];
 `Peel::apply` on valid meshes.
 
@@ -321,10 +326,12 @@ None.
 | 2026-12-01 | A bit-for-bit reference exported from fbf | The architect (finding 4): the reason to port the code as it is, made a test |
 | 2026-12-01 | One embedded body: no function takes a `&Cuerpo` | The architect (revision 2, finding 3, option a): a caller cannot fit one body and draw another, and the binding stays unreachable |
 | 2026-12-01 | SHA-256 and FNV-1a written in `tests/common`, no dependency | `sha2` rejected: the crate's graph stays `motoreel` and `garust` (AC10) |
+| 2026-12-01 | `piel`, `contornos`, `figura_en` return `Result<_, MeshError>`; `Ajuste`'s fields private; `Sagital` without `Medidas` uses `Medidas::de(&Base)`; `ErrorCuerpo::Rig(RigError)` | The architect (revision 3): no panic a foreign `Postura` can reach, no stale cache, a defined default, the row number kept. Approved on these changes |
 
 ## Changelog
 
 - 2026-12-01: drafted; revision 2 after the architect's review (all 14 findings addressed);
   revision 3 (the shoulder's formula, `mover` fallible, one body, the fbf reference's inputs and
   looks, stage 2 written out, validation, `Angulos`' rejections, the test helpers, `rig`'s tests,
-  private fields, the CI workflow).
+  private fields, the CI workflow); revision 4 (fallible drawing, private `Ajuste`, `Sagital`'s
+  default lengths, `ErrorCuerpo::Rig`). Architect: APPROVE.
