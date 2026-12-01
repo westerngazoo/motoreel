@@ -18,12 +18,13 @@ joint angles**, drawn by layers, with up to three muscle groups lit, each to its
 
 Concretely:
 
-1. **The asset:** `assets/humano/` (`skin.obj`, `muscle.obj`, `bone.obj`, `joints.tsv`), in the
-   rig contract of R-0021. Only the generated files and their provenance come in: the Blender
+1. **The asset:** `crates/motoreel-humano/assets/` (`skin.obj`, `muscle.obj`, `bone.obj`,
+   `joints.tsv`), in the rig contract of R-0021. Only the generated files and their provenance come in: the Blender
    scripts that make them stay where they are (OQ-1).
-2. **The library:** a `humano` module in the `motoreel` crate that loads the asset once, fits
-   it to given lengths, poses it, and returns the objects of a frame for given layers. Its
-   API is in Spanish, as the fbf code it comes from (OQ-2).
+2. **The library:** a crate of its own in the workspace, `motoreel-humano`, on top of
+   `motoreel`, that loads the asset once, fits it to given lengths, poses it, and returns the
+   objects of a frame for given layers. Its API is in Spanish, as the fbf code it comes from
+   (OQ-2).
 3. **The contract:** a document (`docs/human-figure.md`) that names the segments, the joints,
    the muscle groups a scene can light, the bones that show with the muscles on, what a lit
    level may mean and what it may not, and the limits (rigid segments, no muscle forces).
@@ -42,7 +43,7 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
 - **AC1. The asset, the reviewed bytes.** The four files are byte-identical to those the fbf
   reels were reviewed with (rotorf-sico, `fbf/motor/assets/humano/` at its merge of
   2026-12-01), so the move changes no packaged reel. A test pins their SHA-256.
-- **AC2. Its origin, recorded.** `assets/LICENSES.md` has a row per file: the MakeHuman base
+- **AC2. Its origin, recorded.** The crate's `assets/LICENSES.md` has a row per file: the MakeHuman base
   mesh and targets (CC0, with the source URL, the author and the date fetched), what was added
   to them, and where they are regenerated (rotorf-sico's `fbf/tools/blender/humano.py` and
   `humano_dentro.py` at a named commit, run with Blender 5.3.0 and the MPFB add-on 2.0.18, GPL,
@@ -55,9 +56,10 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
   `inner_landmark` (no muscle covers or touches it: it shows with the muscles on) or
   `inner_bone` (x-ray only). A face plane separates every landmark from every neighbouring
   muscle (a test). Each layer stays at or under 4 000 triangles.
-- **AC5. The fit.** A `Medidas` value (thigh, shank, trunk from hip to shoulder, upper arm,
-  forearm to the grip, ankle height; metres) fits each segment along its length so that the
-  drawn joints are at those lengths. Rejected input (a length not finite, zero or negative, or
+- **AC5. The fit.** Given lengths (thigh, shank, trunk from hip to shoulder, upper arm, forearm
+  to the grip, ankle height; metres) fit each segment along its length so that the drawn joints
+  are at those lengths. The upper arm and the forearm are an optional stage of their own: a
+  figure fitted without it is drawn exactly as the fbf reels draw it. Rejected input (a length not finite, zero or negative, or
   outside 0.5× to 2× the asset's own) is a typed error naming the field. With the asset's own
   lengths the fit is the identity.
 - **AC6. The poses.** The figure is posed (a) **in the sagittal plane** from the hip, the knee,
@@ -79,7 +81,9 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
   pose or camera needs its own blink check; hold the camera while the skin starts to open).
 - **AC9. Determinism.** Two renders of a posed, layered figure, and a render on four threads,
   are byte-identical. A golden frame of the figure standing, by layers, matches.
-- **AC10. The kernel stays thin.** Zero new dependencies. Nothing account-specific moves in:
+- **AC10. The kernel stays thin.** `motoreel` gains nothing but a small rig module shared with
+  its anatomy example; `motoreel-humano` depends on `motoreel` and `garust` only. Nothing
+  account-specific moves in:
   no palette, no brand materials, no reel's model; a scene binds its own materials by the
   asset's names.
 
@@ -101,9 +105,9 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
 - ~~OQ-1. The generator's licence.~~ Settled 2026-12-01: the scripts stay out of the
   repository; only their output and its provenance come in.
 - ~~OQ-2. The API's language.~~ Settled 2026-12-01: Spanish, as the fbf code.
-- ~~OQ-3. Where the fbf reels read it from.~~ Settled 2026-12-01, as proposed: as they read `assets/anatomy/` today
-  (the `FBF_MOTOREEL_ASSETS` path), and the fbf code replaced by the library in a follow-up PR
-  in rotorf-sico, with every packaged reel's video stream unchanged.
+- ~~OQ-3. Where the fbf reels read it from.~~ Settled 2026-12-01: the fbf motor depends on
+  `motoreel-humano` by path (as it depends on `motoreel`), and the fbf code is replaced by the
+  library in a follow-up PR in rotorf-sico, with every packaged reel's video stream unchanged.
 
 ## 6. Decision log
 
@@ -113,7 +117,9 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
 | 2026-12-01 | **The Blender scripts stay out of the repository** (OQ-1) | The owner. They import the MPFB add-on (GPL); this repository is public and MIT OR Apache-2.0. Only the CC0-derived output and its provenance come in |
 | 2026-12-01 | **The module's API is in Spanish** (OQ-2) | The owner, against the recommendation (English, as the rest of motoreel). It keeps the names of the reviewed fbf code |
 | 2026-12-01 | **Accepted**, with OQ-3 as proposed | The owner: «Aceptado» |
+| 2026-12-01 | **The upper arm and the forearm fitted apart**, as an optional third stage of the fit (AC5 amended to say so) | The owner, on the architect's review of SPEC-0023: the fbf code fits the arm as one; the stage keeps the reels' bytes and lets an app fit each person |
+| 2026-12-01 | **A crate of its own, `motoreel-humano`**, instead of a feature-gated module in `motoreel` (§1, AC1, AC2, AC10 amended) | The owner, on the architect's suggestion: the meshes live in the package, no feature flag, the kernel untouched, dependencies pointing to the core |
 
 ## Changelog
 
-- 2026-12-01: drafted; accepted.
+- 2026-12-01: drafted; accepted; amended (the arm in two stages, a crate of its own).
