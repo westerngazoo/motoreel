@@ -1,0 +1,12 @@
+[package]
+name = "motoreel-humano"
+version = "0.0.0"
+description = "A faceted human figure in rigid segments, with its muscle groups and skeleton, fitted to a person's lengths and posed, for motoreel (R-0023)."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# The engine without its text feature: the figure draws no type.
+motoreel = { path = "../motoreel", default-features = false }
+garust = { path = "../../../garust" }

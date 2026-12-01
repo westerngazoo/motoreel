@@ -33,6 +33,7 @@ mod peel;
 pub mod ppm;
 mod prim;
 mod record;
+pub mod rig;
 mod sandwich;
 mod scene;
 pub mod shapes;

@@ -5,7 +5,7 @@
 //! tracks come from physics, one per segment.
 
 use garust::{pga, Motor3, Pga3};
-use motoreel::{Axes, Ease, Layer, Material, Mesh, Obj, Object, Peel, Rgb, Style, Track};
+use motoreel::{rig, Axes, Ease, Layer, Material, Mesh, Obj, Object, Peel, Rgb, Style, Track};
 
 use crate::palette::{
     acero, amarillo, azul, biceps, hueso, pupila, short, tenis, tinta_cuerpo, tinta_objeto,
@@ -66,20 +66,13 @@ fn parse(text: &str) -> Obj {
     Obj::parse(text, Axes::ZUp).unwrap_or_else(|e| panic!("a committed asset loads: {e}"))
 }
 
-/// The joint of `segment` in `joints.tsv`.
+/// The joint of `segment` in `joints.tsv` (read with `motoreel::rig`).
 fn joint(segment: &str) -> [f64; 3] {
-    JOINTS
-        .lines()
-        .skip(1)
-        .map(|l| l.split('\t').collect::<Vec<_>>())
-        .find(|c| c[0] == segment)
-        .map(|c| {
-            let n = |k: usize| {
-                c[k].parse::<f64>()
-                    .unwrap_or_else(|e| panic!("{segment}: {e}"))
-            };
-            [n(2), n(3), n(4)]
-        })
+    rig::joints(JOINTS)
+        .unwrap_or_else(|e| panic!("the committed rig reads: {e}"))
+        .into_iter()
+        .find(|j| j.segment == segment)
+        .map(|j| j.at)
         .unwrap_or_else(|| panic!("no joint {segment}"))
 }
 
@@ -164,8 +157,7 @@ impl Body {
             .unwrap_or_else(|e| panic!("a committed layer binds: {e}"))
             .into_iter()
             .map(|(name, mesh)| {
-                let segment = name.split('.').next().unwrap_or_default();
-                Object::mesh(shape(&name, mesh)).with_track(self.track(segment))
+                Object::mesh(shape(&name, mesh)).with_track(self.track(rig::segment(&name)))
             })
             .collect()
     }
