@@ -1229,7 +1229,14 @@ mod ac9 {
         assert!(got == want, "the frame differs from the golden");
     }
 
-    /// What fbf's code draws, bit for bit (SPEC-0023 §2.8).
+    /// Whether this build's libm is the one the reference was exported with (macOS on Apple
+    /// silicon, where the fbf reels render). `atan2`, `asin` and the sines and cosines of a
+    /// rotor are not correctly rounded, and another platform's libm (glibc on the CI) can differ
+    /// in the last bit: there the motors are compared to 1e-12 and the hashes, which no
+    /// tolerance can read, are skipped.
+    const LIBM_DE_LA_REFERENCIA: bool = cfg!(all(target_os = "macos", target_arch = "aarch64"));
+
+    /// What fbf's code draws, bit for bit on the reference's platform (SPEC-0023 §2.8).
     #[test]
     fn the_fbf_reference_matches_bit_for_bit() {
         let r = referencia();
@@ -1249,8 +1256,20 @@ mod ac9 {
                         .flatten()
                         .map(|x| format!("{:016x}", x.to_bits()))
                         .collect();
-                    assert_eq!(got, v[3..].to_vec(), "{id}: the motor of {}", v[2]);
-                } else {
+                    if LIBM_DE_LA_REFERENCIA {
+                        assert_eq!(got, v[3..].to_vec(), "{id}: the motor of {}", v[2]);
+                    } else {
+                        let cerca = got
+                            .iter()
+                            .zip(&v[3..])
+                            .all(|(a, b)| (bits(a) - bits(b)).abs() <= 1e-12);
+                        assert!(
+                            cerca && got.len() == v.len() - 3,
+                            "{id}: the motor of {}",
+                            v[2]
+                        );
+                    }
+                } else if LIBM_DE_LA_REFERENCIA {
                     let capas = match v[3].as_str() {
                         "PIEL" => Capas::PIEL,
                         "MUSCULO" => Capas::MUSCULO,
