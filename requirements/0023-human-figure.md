@@ -18,11 +18,12 @@ joint angles**, drawn by layers, with up to three muscle groups lit, each to its
 
 Concretely:
 
-1. **The asset:** `assets/human/` (`skin.obj`, `muscle.obj`, `bone.obj`, `joints.tsv`) and the
-   Blender scripts that make it from fixed parameters (`tools/blender/human.py`,
-   `human_inner.py`), in the rig contract of R-0021.
-2. **The library:** a `human` module in the `motoreel` crate that loads the asset once, fits
-   it to given lengths, poses it, and returns the objects of a frame for given layers.
+1. **The asset:** `assets/humano/` (`skin.obj`, `muscle.obj`, `bone.obj`, `joints.tsv`), in the
+   rig contract of R-0021. Only the generated files and their provenance come in: the Blender
+   scripts that make them stay where they are (OQ-1).
+2. **The library:** a `humano` module in the `motoreel` crate that loads the asset once, fits
+   it to given lengths, poses it, and returns the objects of a frame for given layers. Its
+   API is in Spanish, as the fbf code it comes from (OQ-2).
 3. **The contract:** a document (`docs/human-figure.md`) that names the segments, the joints,
    the muscle groups a scene can light, the bones that show with the muscles on, what a lit
    level may mean and what it may not, and the limits (rigid segments, no muscle forces).
@@ -38,13 +39,14 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
 
 ## 3. Acceptance criteria
 
-- **AC1. The asset, reproducible.** `tools/blender/human.py` writes the four files from fixed
-  parameters (Blender and the MPFB add-on at pinned versions) and writes the same bytes twice.
-  The bytes equal those the fbf reels were reviewed with (rotorf-sico, `fbf/motor/assets/humano/`
-  at its merge of 2026-12-01), so the move changes no packaged reel.
+- **AC1. The asset, the reviewed bytes.** The four files are byte-identical to those the fbf
+  reels were reviewed with (rotorf-sico, `fbf/motor/assets/humano/` at its merge of
+  2026-12-01), so the move changes no packaged reel. A test pins their SHA-256.
 - **AC2. Its origin, recorded.** `assets/LICENSES.md` has a row per file: the MakeHuman base
-  mesh and targets (CC0, with the source URL, the author and the date fetched), what the
-  scripts add, and the add-on's licence (GPL, run only, never shipped).
+  mesh and targets (CC0, with the source URL, the author and the date fetched), what was added
+  to them, and where they are regenerated (rotorf-sico's `fbf/tools/blender/humano.py` and
+  `humano_dentro.py` at a named commit, run with Blender 5.3.0 and the MPFB add-on 2.0.18, GPL,
+  run only). No GPL code is in this repository.
 - **AC3. The rig contract.** Every object is `segment.part`; every segment has a row in
   `joints.tsv` (and the grips `grip_l`, `grip_r`); every muscle and bone part lies at least
   4 mm inside one skin part of its segment; every part is wound outward; each hand comes open
@@ -89,18 +91,16 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
   about muscles.
 - **No skinning, no inverse kinematics beyond the two-link arm.** A pose is given.
 - **Not the fbf reels' drawing.** Meters, labels, the set and the camera stay in the reels.
-- **The asset is regenerated in Blender, never at build time.** The build reads committed files.
+- **The asset is regenerated in Blender, outside this repository, never at build time.** The
+  build reads committed files.
+- **The API is in Spanish** (`Capas`, `Medidas`, `Huesos`, `Grupo`, `figura_en`…), unlike the
+  rest of motoreel's: the owner's choice (OQ-2). Its documentation is in English.
 
 ## 5. Open questions
 
-- **OQ-1. The generator's licence.** `tools/blender/human.py` imports the MPFB add-on (GPL) to
-  make the body. The script is shipped in this MIT OR Apache-2.0 repository; the add-on is not.
-  Is a script that calls a GPL add-on's API fine under the repository's licence, or does it go
-  under GPL, or does it stay outside the repository (only its output committed)? The output
-  (CC0 mesh plus our cutting) is not in question.
-- **OQ-2. The name of the module and the language of its API.** The fbf code uses Spanish names
-  (`Capas`, `Medidas`, `figura_en`); motoreel's API is English. Proposal: English
-  (`Layers`, `Lengths`, `Figure::objects`), with the asset's names unchanged.
+- ~~OQ-1. The generator's licence.~~ Settled 2026-12-01: the scripts stay out of the
+  repository; only their output and its provenance come in.
+- ~~OQ-2. The API's language.~~ Settled 2026-12-01: Spanish, as the fbf code.
 - **OQ-3. Where the fbf reels read it from.** Proposal: as they read `assets/anatomy/` today
   (the `FBF_MOTOREEL_ASSETS` path), and the fbf code replaced by the library in a follow-up PR
   in rotorf-sico, with every packaged reel's video stream unchanged.
@@ -109,7 +109,9 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
-| 2026-12-01 | Move the human figure from rotorf-sico to motoreel, in three steps: the asset and its scripts, the fit and the poses as a library, the written contract | The owner: «ok dale con el plan» (the plan proposed after «¿Prensa o sentadilla?») |
+| 2026-12-01 | Move the human figure from rotorf-sico to motoreel, in three steps: the asset, the fit and the poses as a library, the written contract | The owner: «ok dale con el plan» (the plan proposed after «¿Prensa o sentadilla?») |
+| 2026-12-01 | **The Blender scripts stay out of the repository** (OQ-1) | The owner. They import the MPFB add-on (GPL); this repository is public and MIT OR Apache-2.0. Only the CC0-derived output and its provenance come in |
+| 2026-12-01 | **The module's API is in Spanish** (OQ-2) | The owner, against the recommendation (English, as the rest of motoreel). It keeps the names of the reviewed fbf code |
 
 ## Changelog
 
