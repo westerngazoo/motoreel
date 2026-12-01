@@ -1269,7 +1269,7 @@ mod ac9 {
                             v[2]
                         );
                     }
-                } else if LIBM_DE_LA_REFERENCIA {
+                } else {
                     let capas = match v[3].as_str() {
                         "PIEL" => Capas::PIEL,
                         "MUSCULO" => Capas::MUSCULO,
@@ -1280,13 +1280,16 @@ mod ac9 {
                     } else {
                         figura_en(&ropa(), &carne(), &s, capas, Vec::new()).expect("draws")
                     };
-                    assert_eq!(
-                        format!("{:016x}", hash(&objs)),
-                        v[4],
-                        "{id}: {} {}",
-                        v[2],
-                        v[3]
-                    );
+                    // drawn everywhere; its hash read only on the reference's libm
+                    if LIBM_DE_LA_REFERENCIA {
+                        assert_eq!(
+                            format!("{:016x}", hash(&objs)),
+                            v[4],
+                            "{id}: {} {}",
+                            v[2],
+                            v[3]
+                        );
+                    }
                 }
                 vistos += 1;
             }
@@ -1294,7 +1297,7 @@ mod ac9 {
         assert_eq!(
             vistos,
             6 * (16 + 6),
-            "every motor and hash of the reference"
+            "every row of the reference (its hashes compared on the reference's libm only)"
         );
     }
 }
