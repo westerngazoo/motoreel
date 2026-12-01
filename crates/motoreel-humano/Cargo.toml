@@ -9,4 +9,4 @@ repository.workspace = true
 [dependencies]
 # The engine without its text feature: the figure draws no type.
 motoreel = { path = "../motoreel", default-features = false }
-garust = { path = "../../../garust", features = ["physics"] }
+garust = { path = "../../../garust" }

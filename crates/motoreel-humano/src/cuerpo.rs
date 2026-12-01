@@ -13,14 +13,21 @@ const HUESO: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/bo
 const JUNTAS: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/joints.tsv"));
 
 /// The segments the crate reads by name: a rig without one of them is rejected.
-const REQUERIDAS: [&str; 9] = [
+const REQUERIDAS: [&str; 16] = [
     "upper_arm_l",
     "upper_arm_r",
+    "forearm_l",
+    "forearm_r",
+    "hand_l",
+    "hand_r",
     "grip_l",
     "grip_r",
     "thigh_l",
+    "thigh_r",
     "shin_l",
+    "shin_r",
     "foot_l",
+    "foot_r",
     "neck",
     "head",
 ];

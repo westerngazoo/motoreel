@@ -5,7 +5,7 @@
 //! [`crate::Medidas`] the segments do not meet at rest (the thigh's lower end is not the
 //! shank's joint). Here each segment's joint is carried to where its parent's stretch puts it
 //! (`Ajuste::al_mundo(parent, rest joint)`), so the posed figure is one chain whose hip–knee,
-//! knee–ankle and hip–shoulder distances are the given lengths. The chain hangs from the
+//! knee–ankle and hip–shoulder (vertical) distances are the given lengths. The chain hangs from the
 //! shoulders (stage 3 keeps them at the base's height); its soles are on the floor when the
 //! base and the lengths agree, and [`Angulos::new`]'s `lugar` places it otherwise. Without
 //! stage 3 every segment already meets its parent, and the chain is the fitted rest.
@@ -59,7 +59,7 @@ fn cadena(seg: &str, cx: &Contexto<'_>, hechos: &mut BTreeMap<String, Motor3>) -
     }
     let reposo = cuerpo()
         .junta_en_reposo(seg)
-        .unwrap_or_else(|| panic!("a rig row has a joint: `{seg}`"));
+        .unwrap_or_else(|| panic!("`seg` is a row of the embedded rig, or its parent: `{seg}`"));
     let j = cx.ajuste.al_mundo(seg, reposo);
     let (arriba, e) = match cx.padres.get(seg).copied().flatten() {
         Some(p) => (cadena(p, cx, hechos), cx.ajuste.al_mundo(p, reposo)),

@@ -312,6 +312,8 @@ mod ac4 {
     #[test]
     fn a_plane_separates_each_landmark_from_each_muscle() {
         let nombres = motoreel::rig::first_materials(&leer("bone.obj"));
+        // The head's landmarks (skull, jaw) touch the neck's muscle and no plane separates
+        // them: they are ordered by batch instead (`the_head_is_ordered_by_batch`).
         let cuerpo_ = |n: &str| !matches!(motoreel::rig::segment(n), "neck" | "head");
         let vistos: Vec<(String, Mesh)> = capa("bone.obj")
             .into_iter()
@@ -345,6 +347,35 @@ mod ac4 {
             }
         }
         assert!(pares >= 20, "{pares}");
+    }
+
+    /// With the muscles on, the neck's muscle is a batch after the body and the head's two
+    /// landmarks (skull, jaw) the last batch, after it: their order is the batches', not a plane's.
+    #[test]
+    fn the_head_is_ordered_by_batch() {
+        let p = Angulos::new(
+            Ajuste::new(Base::del_cuerpo(), None, None),
+            &[],
+            Motor3::identity(),
+            Manos::Abiertas,
+            None,
+        )
+        .expect("rest");
+        let objs = figura_en(&ropa(), &carne(), &p, Capas::MUSCULO, Vec::new()).expect("draws");
+        let cortes: Vec<usize> = objs
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| !matches!(o.shape, Shape::Mesh(_)))
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(cortes.len(), 2, "the neck's batch and the head's");
+        assert_eq!(
+            (cortes[1] - cortes[0] - 1, objs.len() - cortes[1] - 1),
+            (1, 2),
+            "neck.neck; head.skull and head.jaw"
+        );
+        let es_malla = |o: &Object| matches!(o.shape, Shape::Mesh(_));
+        assert!(objs[cortes[1] + 1..].iter().all(es_malla));
     }
 
     #[test]
@@ -704,6 +735,57 @@ mod ac6 {
         ));
     }
 
+    /// A person's own lengths (stage 3) and turned joints: the chain keeps hip–knee at `muslo`
+    /// and knee–ankle at `espinilla`, and the knee and the ankle turn rigidly about the hip.
+    #[test]
+    fn a_fitted_person_turned_stays_one_chain() {
+        let m = Medidas::new(0.46, 0.41, 0.52, 0.07).expect("lengths");
+        let a = Ajuste::new(Base::new(1.50, 0.62).expect("base"), None, Some(m));
+        let lejos = |p: [f64; 3], q: [f64; 3]| {
+            ((p[0] - q[0]).powi(2) + (p[1] - q[1]).powi(2) + (p[2] - q[2]).powi(2)).sqrt()
+        };
+        let reposo = Angulos::new(a, &[], Motor3::identity(), Manos::Abiertas, None).expect("rest");
+        let giro = giro_x(0.9);
+        let girado = Angulos::new(
+            a,
+            &[
+                ("thigh_l", giro),
+                ("shin_l", giro_x(-1.4)),
+                ("pelvis", giro_x(0.2)),
+            ],
+            Motor3::identity(),
+            Manos::Abiertas,
+            None,
+        )
+        .expect("turned");
+        let w = |p: &Angulos, s: &str| p.articulacion(s).expect(s);
+        for p in [&reposo, &girado] {
+            assert!((lejos(w(p, "thigh_l"), w(p, "shin_l")) - 0.46).abs() < 1e-12);
+            assert!((lejos(w(p, "shin_l"), w(p, "foot_l")) - 0.41).abs() < 1e-12);
+        }
+        // only the thigh turned: the knee goes about the chained hip, rigidly
+        let solo = Angulos::new(
+            a,
+            &[("thigh_l", giro)],
+            Motor3::identity(),
+            Manos::Abiertas,
+            None,
+        )
+        .expect("turned");
+        let c = w(&reposo, "thigh_l");
+        for seg in ["shin_l", "foot_l"] {
+            let r = w(&reposo, seg);
+            let (x, y, z) = garust::pga::Point::new(r[0] - c[0], r[1] - c[1], r[2] - c[2])
+                .transform(&giro)
+                .to_euclidean();
+            assert!(
+                cerca(w(&solo, seg), [x + c[0], y + c[1], z + c[2]], 1e-12),
+                "{seg}"
+            );
+        }
+        assert!(cerca(w(&solo, "thigh_l"), c, 1e-12));
+    }
+
     #[test]
     fn no_turn_is_the_fitted_rest() {
         // stages 1 and 2 keep every segment on its parent: the chain is the fitted rest
@@ -916,6 +998,71 @@ mod ac7 {
         assert_eq!(encendidas(Grupo::Cuadriceps), 1, "the working leg's");
         for g in Grupo::TODOS {
             assert!(encendidas(g) >= 1, "{g:?}");
+        }
+    }
+
+    /// Without a working side a limb's group lights both sides.
+    #[test]
+    fn without_a_working_side_a_limb_group_lights_both() {
+        let p = reposo();
+        let (r, c) = (ropa(), carne());
+        let lit = c.musculo.mix(&c.carga, 1.0);
+        let encendidas = |g: Grupo| {
+            figura_en(&r, &c, &p, Capas::MUSCULO.con(g, 1.0), Vec::new())
+                .expect("draws")
+                .iter()
+                .filter(|o| matches!(&o.shape, Shape::Mesh(m) if m.materials() == [lit]))
+                .count()
+        };
+        assert_eq!(
+            (encendidas(Grupo::Deltoides), encendidas(Grupo::Cuadriceps)),
+            (2, 2)
+        );
+    }
+
+    /// A shared `fondo` gives the unlit muscles of two figures one tone, whatever each lights;
+    /// each lit group takes its own level.
+    #[test]
+    fn a_shared_background_and_levels_of_their_own() {
+        let p = reposo();
+        let (r, c) = (ropa(), carne());
+        let nm = capa("muscle.obj").len();
+        let resto = c.musculo.mix(&c.sombra, 0.4);
+        let mallas = |cap: Capas| -> Vec<Vec<Material>> {
+            figura_en(&r, &c, &p, cap, Vec::new())
+                .expect("draws")
+                .iter()
+                .filter_map(|o| {
+                    if let Shape::Mesh(m) = &o.shape {
+                        Some(m.materials().to_vec())
+                    } else {
+                        None
+                    }
+                })
+                .collect()
+        };
+        let con_resto = |cap: Capas| mallas(cap).iter().filter(|m| **m == [resto]).count();
+        let fondo = Capas {
+            fondo: Some(0.4),
+            ..Capas::MUSCULO
+        };
+        assert_eq!(con_resto(fondo.con(Grupo::Biceps, 0.3)), nm - 2);
+        assert_eq!(con_resto(fondo.con(Grupo::Gluteo, 0.9)), nm - 2);
+        assert_eq!(
+            mallas(Capas {
+                fondo: Some(3.0),
+                ..Capas::MUSCULO
+            }),
+            mallas(Capas {
+                fondo: Some(1.0),
+                ..Capas::MUSCULO
+            })
+        );
+        // two levels, two colours: each the shadow-to-load blend of its own level
+        let dos = mallas(fondo.con(Grupo::Biceps, 0.3).con(Grupo::Gluteo, 0.8));
+        for k in [0.3, 0.8] {
+            let tono = c.musculo.mix(&c.sombra, 0.4 * (1.0 - k)).mix(&c.carga, k);
+            assert_eq!(dos.iter().filter(|m| **m == [tono]).count(), 2, "level {k}");
         }
     }
 

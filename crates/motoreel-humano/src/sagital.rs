@@ -174,10 +174,10 @@ impl Sagital {
     pub fn new(q: &PoseSagital, ajuste: Ajuste) -> Result<Sagital, ErrorPose> {
         valida(q)?;
         let a = ajuste;
-        // every joint read here is one the embedded rig must have (`Cuerpo::parse`)
+        // every joint read here is one `Cuerpo::parse` requires
         let j = |seg: &str| {
             a.junta(seg)
-                .unwrap_or_else(|| panic!("a parsed body has `{seg}`"))
+                .unwrap_or_else(|| panic!("`Cuerpo::parse` requires `{seg}`"))
         };
         let m = a.largos();
         let (femur, tibia, torso, alto) = (m.muslo(), m.espinilla(), m.tronco(), m.tobillo());
@@ -323,7 +323,7 @@ impl Sagital {
         let g = self
             .ajuste
             .junta(&format!("grip_{l}"))
-            .unwrap_or_else(|| panic!("a parsed body has `grip_{l}`"));
+            .unwrap_or_else(|| panic!("`Cuerpo::parse` requires `grip_{l}`"));
         self.posado(&format!("hand_{l}"), g)
     }
 }

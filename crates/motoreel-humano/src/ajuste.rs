@@ -103,7 +103,7 @@ impl TramosBrazo {
                 seg,
                 cuerpo()
                     .junta_en_reposo(seg)
-                    .unwrap_or_else(|| panic!("a parsed body's arm has `{seg}`")),
+                    .unwrap_or_else(|| panic!("`Cuerpo::parse` requires `{seg}`")),
             )[1]
         };
         TramosBrazo {
@@ -237,7 +237,7 @@ impl Brazo2 {
             b.al_mundo(
                 &seg,
                 c.junta_en_reposo(&seg)
-                    .unwrap_or_else(|| panic!("a parsed body's arm has `{seg}`")),
+                    .unwrap_or_else(|| panic!("`Cuerpo::parse` requires `{seg}`")),
             )[1]
         };
         let (y_hombro, y_codo, y_agarre) = (
@@ -385,7 +385,9 @@ impl Ajuste {
         q
     }
 
-    /// The joint of segment `seg`, fitted, in the world; `None` when the rig has no `seg`.
+    /// The joint of segment `seg`, fitted, in the world; `None` when the rig has no `seg`. It is
+    /// the segment's own joint: with stage 3, where its parent's stretched end lies differs (a pose
+    /// places or chains the joints: `Sagital`, `Angulos`).
     #[must_use]
     pub fn junta(&self, seg: &str) -> Option<[f64; 3]> {
         cuerpo().junta_en_reposo(seg).map(|p| self.al_mundo(seg, p))
