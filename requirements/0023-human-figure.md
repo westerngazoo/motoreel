@@ -54,8 +54,10 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
   and closed. Tests check all of it on the committed files.
 - **AC4. The layers.** Muscles bind as skin (glass under the x-ray); each bone is tagged
   `inner_landmark` (no muscle covers or touches it: it shows with the muscles on) or
-  `inner_bone` (x-ray only). A face plane separates every landmark from every neighbouring
-  muscle (a test). Each layer stays at or under 4 000 triangles.
+  `inner_bone` (x-ray only). A face plane separates every landmark of the body from every
+  neighbouring muscle (a test); the head's landmarks (skull, jaw), which touch the neck's muscle,
+  are ordered by batch, the head after the neck (a test). Each layer stays at or under 4 000
+  triangles.
 - **AC5. The fit.** Given lengths (thigh, shank, trunk from hip to shoulder, upper arm, forearm
   to the grip, ankle height; metres) fit each segment along its length so that the drawn joints
   are at those lengths. The upper arm and the forearm are an optional stage of their own: a
@@ -123,3 +125,5 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
 ## Changelog
 
 - 2026-12-01: drafted; accepted; amended (the arm in two stages, a crate of its own).
+- 2026-12-01: AC4 states how the head's landmarks are ordered (by batch), found by `qa` at
+  sign-off: the asset's skull and jaw touch the neck's muscle. For the owner's approval on the PR.

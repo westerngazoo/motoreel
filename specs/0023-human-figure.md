@@ -74,8 +74,9 @@ adversarial tests and for reading the rig (`junta_en_reposo`); that is its docum
 pub enum ErrorCuerpo { Obj { archivo: &'static str, error: ObjError }, Rig(RigError), FaltaJunta { segmento: &'static str } }
 ```
 
-`parse` requires the segments the module reads by name (`upper_arm_l`, `upper_arm_r`, `grip_l`,
-`grip_r`, `thigh_l`, `shin_l`, `foot_l`, `neck`, `head`). `cuerpo()` calls `parse` on the
+`parse` requires the segments the module reads by name: `upper_arm_*`, `forearm_*`, `hand_*`,
+`grip_*`, `thigh_*`, `shin_*`, `foot_*` (both sides), `neck`, `head` (revision 5: the arms' and
+the right leg's segments added, read by stage 2 and by `Sagital`). `cuerpo()` calls `parse` on the
 embedded bytes and panics on an error, with a justifying message: those bytes are a compile-time
 constant that the crate's own tests parse, so the panic is unreachable in a build that passed
 its tests (§6, «genuinely unreachable»). `parse` has its adversarial tests (a rig without a
@@ -171,7 +172,10 @@ the pose finite (the points, `torso`, `cabeza`, `pie`, and `Brazos`' fields), th
 ankle 1 mm or more apart in turn, and `Brazos::Rectos { hacia }` not zero; **after the trunk's
 motor and before the arms**, each grip 1 mm or more from its shoulder (the shoulder is computed).
 Errors: `ErrorPose::{NoFinito { campo }, Coinciden { de, a }, SinDireccion}`.
-`articulacion(seg) -> Option<[f64; 3]>`, `agarre(Lado) -> [f64; 3]`, `con_pelvis_encima()`.
+`articulacion(seg) -> Option<[f64; 3]>`, `agarre(Lado) -> [f64; 3]`, `con_pelvis_encima()`, and
+`posado(seg, p) -> [f64; 3]` (where a fitted point of `seg` is in the pose; revision 5, the tests
+and the docs' shoulder formula use it). `P2 = (f64, f64)` is the plane's (forward, up) point type,
+public with the pose's fields.
 The joints `Sagital` uses come from `Ajuste::junta`; the four lengths its motors use are those of
 the `Ajuste`'s `Medidas`, or, when it has none, `Medidas::de(&Base)` (the lengths stages 1–2
 give). For fbf's inputs both are the same bits (the reference of 2.8 checks it).
@@ -201,7 +205,7 @@ segment's joint to where its parent's stretch puts it: `G(seg) = G(parent) · T(
 `j = Ajuste::al_mundo(seg, rest joint)`, `e = Ajuste::al_mundo(parent, rest joint)` (`e = j` at the
 root). Stages 1 and 2 are continuous at every joint, so without stage 3 `e = j` and the chain is
 the fitted rest. With stage 3 the posed figure is one chain whose hip–knee, knee–ankle and
-hip–shoulder distances are the given lengths, hanging from the shoulders (kept at the base's
+hip–shoulder (vertical) distances are the given lengths, hanging from the shoulders (kept at the base's
 height); `lugar` places it. `Angulos::articulacion` is the chained joint. No fbf byte is at stake:
 `Angulos` is new.
 
@@ -243,7 +247,8 @@ order: the exporter lands in rotorf-sico first). It holds:
   crate's test reads them from the file, never rewrites them in decimal;
 - **neutral looks**: `Ropa` and `Carne` built in both repos from the same literal RGB triples
   (none of fbf's palette), so the hash depends on geometry and order, not on a brand;
-- **the outputs**: the `to_bits` of `Sagital`'s motors for a squat and a leg press at
+- **the outputs**: the `to_bits` of each `Sagital` motor's `to_matrix()` (the 4 × 4 it poses
+  with, which is what a render reads) for a squat and a leg press at
   k ∈ {0, 0.5, 1}, and an FNV-1a 64-bit hash (written out in `tests/common`, no dependency) of
   each object's vertices' bits and materials, in order, for `contornos` and `figura_en` with
   `Capas::PIEL`, `MUSCULO` and `RAYOS`.
@@ -255,7 +260,8 @@ This crate's test computes the same and compares bit for bit.
 Reachable by a caller: none. `mover`, `piel`, `contornos` and `figura_en` return the
 `MeshError` a pose's `al_mundo` can cause (a `Postura` from outside the crate may not be affine
 or finite); the fbf binaries `expect` it, which changes no byte. Unreachable, each with its
-message: `cuerpo()` on the embedded bytes (2.3); binding the embedded asset's names in `piel`
+message: `cuerpo()` on the embedded bytes (2.3); a joint read by name (`Cuerpo::parse` requires
+it) or along the embedded rig's `parent` column (`Angulos`); binding the embedded asset's names in `piel`
 (`Ropa` covers every name it uses, tested; no other body can reach `piel`, 2.3);
 `Peel::new` with constant arguments; `with_opacity` on values clamped to [0, 1];
 `Peel::apply` on valid meshes.
@@ -319,10 +325,10 @@ None.
 | AC1 | `ac1::the_asset_is_the_reviewed_bytes` (SHA-256 of the four files, by a FIPS 180-4 helper of about 60 lines in `tests/common` with its own test vectors; no dependency: `sha2` was rejected to keep the graph at `motoreel` and `garust`) |
 | AC2 | `ac2::every_asset_file_has_a_licence_row` |
 | AC3 | `ac3::every_part_rides_a_segment_inside_its_skin`, `ac3::every_part_is_wound_outward`, `ac3::each_hand_comes_open_and_closed`, `ac3::a_rig_without_a_shoulder_is_an_error` (helpers in `tests/common`; R-0021's are in another crate's tests and cannot be shared) |
-| AC4 | `ac4::a_plane_separates_each_landmark_from_each_muscle`, `ac4::the_layers_stay_low_poly`, `ac4::muscles_are_glass_and_bones_inner` |
+| AC4 | `ac4::a_plane_separates_each_landmark_from_each_muscle` (the body's), `ac4::the_head_is_ordered_by_batch`, `ac4::the_layers_stay_low_poly`, `ac4::muscles_are_glass_and_bones_inner` |
 | AC5 | `ac5::the_fit_puts_the_joints_at_the_lengths` (each stage; stage 3 on the rest chain of `Angulos`), `ac5::the_arm_in_two_puts_the_elbow_and_the_grip_at_their_lengths`, `ac5::bad_lengths_are_typed_errors_naming_the_field`, `ac5::the_assets_own_lengths_are_the_identity` (1e-15 relative) |
-| AC6 | `ac6::a_sagittal_pose_puts_the_joints_on_its_points` (three depths: hip, knee, ankle and the shoulder of 2.6, to 1e-9 m), `ac6::the_arm_reaches_its_grip` (0.02 m), `ac6::bad_poses_are_rejected` (non-finite, coincident, `Rectos` of zero, a grip on its shoulder), `ac6::turning_the_thigh_moves_knee_and_ankle_rigidly` (1e-12), `ac6::turning_the_shank_leaves_hip_and_knee`, `ac6::no_turn_is_the_fitted_rest` (stages 1–2), `ac6::bad_turns_are_rejected` (unknown, repeated, a grip, a translation) |
-| AC7 | `ac7::layers_give_the_parts_asked_for`, `ac7::batches_come_in_order` (on the composed sequence), `ac7::a_limb_group_lights_the_working_side` (with a local `Postura` whose `lado` is `Some`), `ac7::levels_are_clamped` |
+| AC6 | `ac6::a_sagittal_pose_puts_the_joints_on_its_points` (three depths: hip, knee, ankle and the shoulder of 2.6, to 1e-9 m), `ac6::the_arm_reaches_its_grip` (0.02 m), `ac6::bad_poses_are_rejected` (non-finite, coincident, `Rectos` of zero, a grip on its shoulder), `ac6::turning_the_thigh_moves_knee_and_ankle_rigidly` (1e-12), `ac6::turning_the_shank_leaves_hip_and_knee`, `ac6::a_fitted_person_turned_stays_one_chain` (stage 3, turned), `ac6::no_turn_is_the_fitted_rest` (stages 1–2), `ac6::bad_turns_are_rejected` (unknown, repeated, a grip, a translation) |
+| AC7 | `ac7::layers_give_the_parts_asked_for`, `ac7::batches_come_in_order` (on the composed sequence), `ac7::a_limb_group_lights_the_working_side` (with a local `Postura` whose `lado` is `Some`), `ac7::without_a_working_side_a_limb_group_lights_both`, `ac7::a_shared_background_and_levels_of_their_own`, `ac7::levels_are_clamped` |
 | AC8 | `ac8::the_contract_names_every_segment_and_group` |
 | AC9 | `ac9::two_renders_and_four_threads_are_byte_identical`, `ac9::the_golden_matches`, `ac9::the_fbf_reference_matches_bit_for_bit` (2.8) |
 | AC10 | `cargo tree -p motoreel-humano -e normal` shows `motoreel` and `garust` only; `motoreel`'s own frames and the anatomy example's (md5 before and after) unchanged; `crates/motoreel/tests/rig.rs`: `joints_reads_the_rig`, `a_bad_row_is_an_error_with_its_number`, `segment_of_a_part`, `first_materials_by_object`, `recolor_by_centroid` |
@@ -337,6 +343,7 @@ None.
 | 2026-12-01 | A bit-for-bit reference exported from fbf | The architect (finding 4): the reason to port the code as it is, made a test |
 | 2026-12-01 | One embedded body: no function takes a `&Cuerpo` | The architect (revision 2, finding 3, option a): a caller cannot fit one body and draw another, and the binding stays unreachable |
 | 2026-12-01 | SHA-256 and FNV-1a written in `tests/common`, no dependency | `sha2` rejected: the crate's graph stays `motoreel` and `garust` (AC10) |
+| 2026-12-01 | Revision 5, after the PR review: the required segments complete; `posado` and `P2` listed; the head's landmarks ordered by batch (R-0023 AC4 worded so); the reference compares matrices | The architect (findings 2, 3, 6) and `qa` (the skull and jaw touch the neck's muscle) |
 | 2026-12-01 | **Revision 5.** `Angulos` chains each joint to its parent's stretch (§2.6); `TramosBrazo::de(&Base)` (the identity, as `Medidas::de`) and getters on `Ajuste` (`base`, `tramos`, `medidas`); `NoEsRotor` also for a non-finite motor | Found in the red/green loop: with stage 3, joint angles about each segment's own joint left the legs apart at rest, the case an app fitting a person needs. To review by the architect on the PR |
 | 2026-12-01 | `piel`, `contornos`, `figura_en` return `Result<_, MeshError>`; `Ajuste`'s fields private; `Sagital` without `Medidas` uses `Medidas::de(&Base)`; `ErrorCuerpo::Rig(RigError)` | The architect (revision 3): no panic a foreign `Postura` can reach, no stale cache, a defined default, the row number kept. Approved on these changes |
 

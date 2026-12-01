@@ -106,8 +106,15 @@ with `j` the segment's fitted joint and `e` where its parent's stretch puts that
 without stage 3). An unknown segment, one named twice, a grip, or a motor that moves the origin is
 an `ErrorPose`.
 
+With stage 3 an `Angulos` figure hangs from its shoulders, kept at the base's height: its soles are
+on the floor only when `alto_hombro = tronco + muslo + espinilla + tobillo` (vertically); otherwise
+`lugar` places it. The hip–shoulder length is vertical, as in §3.
+
 A scene's own `Postura` builds its `al_mundo` on `Ajuste::al_mundo`, so its joints are the fitted
-ones. A segment a pose does not name keeps the identity motor.
+ones. With stage 3 it must place each segment's joint itself, as `Sagital` does, or chain it to its
+parent's stretch, as `Angulos` does: `Ajuste::junta` is each segment's own joint, and at rest the
+stretched segments do not meet. In `Sagital` and in a scene's own pose, a segment the pose does not
+name keeps the identity motor; in `Angulos` it keeps its parent's motion.
 
 ## 5. The layers (`Capas`)
 
@@ -146,9 +153,11 @@ face) and `muscle_other` (the filling cores and the remaining volumes).
 `inner_landmark` marks a bone no muscle covers or touches, so it shows with the muscles on: the
 skull and the jaw (`head.skull`, `head.jaw`), the humerus' lower end, the wrist, the hand, the
 femur's lower end, the kneecap, the tibia's head, its face and its lower end, and the foot, on
-each side. A face plane separates each from every neighbouring muscle, so motoreel orders them
-exactly from any camera. Every other bone is `inner_bone`: it crosses a muscle's hull, and is
-drawn under the x-ray only.
+each side. On the body, a face plane separates each from every neighbouring muscle, so motoreel
+orders them exactly from any camera. The head's two (the skull and the jaw) touch the neck's
+muscle and no plane separates them: they are ordered by batch instead, the head painted after the
+neck (§6), which holds for a camera in front of the figure and above its waist (§7). Every other
+bone is `inner_bone`: it crosses a muscle's hull, and is drawn under the x-ray only.
 
 ### What a lit level may mean, and what it may not
 
@@ -184,6 +193,8 @@ The skin's materials bind by the asset's names (`Ropa`): `skin_blue` → `piel`,
 - **Not anatomy to the millimetre.** Where each group and bone sits, to the eye's scale; nothing
   about fibres, origins or insertions.
 - **Widths are not fitted** (shoulders, hips): only lengths.
+- **Stage 3 stretches each segment about its own joint**: a pose places or chains the joints
+  (§4); a figure fitted with it and drawn at rest without either shows its legs apart.
 - **Muscle–muscle pairs have no order rule**, and two skin parts cross at each joint: a new pose
   or camera needs its own blink check.
 - **Hold the camera** while the skin starts to open, until every part's facets are lifting: a
