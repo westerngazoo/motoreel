@@ -14,8 +14,8 @@ use motoreel::{
 };
 use motoreel_humano::{
     contornos, cuerpo, figura_en, Ajuste, Angulos, Base, Brazos, Capas, Carne, Cuerpo, ErrorCuerpo,
-    ErrorMedidas, ErrorPose, Grupo, Huesos, Lado, Manos, Medidas, PoseSagital, Postura, Ropa,
-    Sagital, TramosBrazo,
+    ErrorMedidas, ErrorPose, Fondo, Grupo, Huesos, Lado, Manos, Medidas, PoseSagital, Postura,
+    Ropa, Sagital, TramosBrazo,
 };
 
 fn assets() -> PathBuf {
@@ -50,6 +50,7 @@ fn carne() -> Carne {
         sombra: neutro(120, 40, 50, Layer::Skin),
         carga: neutro(250, 140, 30, Layer::Skin),
         hueso: neutro(160, 170, 200, Layer::Skin),
+        neutro: neutro(150, 155, 170, Layer::Skin),
     }
 }
 
@@ -1043,18 +1044,18 @@ mod ac7 {
         };
         let con_resto = |cap: Capas| mallas(cap).iter().filter(|m| **m == [resto]).count();
         let fondo = Capas {
-            fondo: Some(0.4),
+            fondo: Fondo::Sombra(0.4),
             ..Capas::MUSCULO
         };
         assert_eq!(con_resto(fondo.con(Grupo::Biceps, 0.3)), nm - 2);
         assert_eq!(con_resto(fondo.con(Grupo::Gluteo, 0.9)), nm - 2);
         assert_eq!(
             mallas(Capas {
-                fondo: Some(3.0),
+                fondo: Fondo::Sombra(3.0),
                 ..Capas::MUSCULO
             }),
             mallas(Capas {
-                fondo: Some(1.0),
+                fondo: Fondo::Sombra(1.0),
                 ..Capas::MUSCULO
             })
         );
@@ -1064,6 +1065,59 @@ mod ac7 {
             let tono = c.musculo.mix(&c.sombra, 0.4 * (1.0 - k)).mix(&c.carga, k);
             assert_eq!(dos.iter().filter(|m| **m == [tono]).count(), 2, "level {k}");
         }
+    }
+
+    /// With `Fondo::SinDato(a)`, the groups not lit are `Carne::neutro` at opacity `a` (they
+    /// carry no data, so they never read as a level of the scale, and the lit ones show through);
+    /// the lit groups keep their shadow-to-load tone at full opacity; `a` is clamped.
+    #[test]
+    fn groups_without_data_are_neutral_and_translucent() {
+        let p = reposo();
+        let (r, c) = (ropa(), carne());
+        let nm = capa("muscle.obj").len();
+        let mallas = |cap: Capas| -> Vec<Vec<Material>> {
+            figura_en(&r, &c, &p, cap, Vec::new())
+                .expect("draws")
+                .iter()
+                .filter_map(|o| {
+                    if let Shape::Mesh(m) = &o.shape {
+                        Some(m.materials().to_vec())
+                    } else {
+                        None
+                    }
+                })
+                .collect()
+        };
+        let sin_dato = |a: f64| Capas {
+            fondo: Fondo::SinDato(a),
+            ..Capas::MUSCULO
+        };
+        let fantasma = c.neutro.with_opacity(0.5).expect("an opacity in range");
+        let dos = mallas(
+            sin_dato(0.5)
+                .con(Grupo::Gluteo, 0.3)
+                .con(Grupo::Cuadriceps, 0.8),
+        );
+        assert_eq!(
+            dos.iter().filter(|m| **m == [fantasma]).count(),
+            nm - 4,
+            "the rest, neutral"
+        );
+        for k in [0.3, 0.8] {
+            // the lit groups' tone: no shadow to take toward, all the way to the load at 1
+            let tono = c.musculo.mix(&c.carga, k);
+            assert_eq!(dos.iter().filter(|m| **m == [tono]).count(), 2, "level {k}");
+        }
+        assert_eq!(
+            mallas(sin_dato(7.0)),
+            mallas(sin_dato(1.0)),
+            "clamped above"
+        );
+        assert_eq!(
+            mallas(sin_dato(-1.0)),
+            mallas(sin_dato(0.0)),
+            "clamped below"
+        );
     }
 
     #[test]
@@ -1163,7 +1217,7 @@ mod ac9 {
             musculo: 1.0,
             enciende: [Some((Grupo::Gluteo, 1.0)), None, None],
             hueso: Huesos::Vistos,
-            fondo: None,
+            fondo: Fondo::Apaga,
         };
         let mut scene = Scene::new(1.0);
         let around = Motor3::from_unit_quaternion(0.96, 0.0, 0.28, 0.0);

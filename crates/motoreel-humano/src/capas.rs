@@ -50,6 +50,8 @@ pub struct Carne {
     pub carga: Material,
     /// The landmarks' bone with the muscles on.
     pub hueso: Material,
+    /// The groups without data ([`Fondo::SinDato`]): a neutral that is no level of the scale.
+    pub neutro: Material,
 }
 
 /// A muscle group a scene can light. Each is a region of the figure, not one muscle
@@ -135,9 +137,22 @@ pub struct Capas {
     /// activation (`docs/human-figure.md`).
     pub enciende: [Option<(Grupo, f64)>; 3],
     pub hueso: Huesos,
-    /// How far the groups not lit go toward [`Carne::sombra`], clamped to [0, 1]: `None` is
-    /// [`APAGA`] times the brightest lit level; figures compared side by side share a `Some`.
-    pub fondo: Option<f64>,
+    /// What the groups not lit look like ([`Fondo`]).
+    pub fondo: Fondo,
+}
+
+/// The groups not lit while others are. Levels and opacities are clamped to [0, 1].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Fondo {
+    /// Toward [`Carne::sombra`] by [`APAGA`] times the brightest lit level.
+    Apaga,
+    /// Toward [`Carne::sombra`] by this level, the lit groups too at level 0: figures compared
+    /// side by side share one.
+    Sombra(f64),
+    /// They carry no data (a scale colours the lit groups): [`Carne::neutro`] at this opacity
+    /// times the muscles', so they never read as a level of the scale and the lit groups show
+    /// through them. The lit groups go from [`Carne::musculo`] to [`Carne::carga`].
+    SinDato(f64),
 }
 
 impl Capas {
@@ -157,7 +172,7 @@ impl Capas {
         musculo: 0.0,
         enciende: [None; 3],
         hueso: Huesos::Ninguno,
-        fondo: None,
+        fondo: Fondo::Apaga,
     };
     /// No skin: the muscles, and the bones that show with them.
     pub const MUSCULO: Capas = Capas {
@@ -165,7 +180,7 @@ impl Capas {
         musculo: 1.0,
         enciende: [None; 3],
         hueso: Huesos::Vistos,
-        fondo: None,
+        fondo: Fondo::Apaga,
     };
     /// For the x-ray finish: no skin, the muscles as glass, the skeleton lit.
     pub const RAYOS: Capas = Capas {
@@ -305,11 +320,15 @@ pub fn figura_en(
             .flatten()
             .map(|(g, k)| (g.material(), k.clamp(0.0, 1.0)))
             .collect();
-        let mayor = c.fondo.map_or_else(
-            || APAGA * lit.iter().map(|(_, k)| *k).fold(0.0, f64::max),
-            |f| f.clamp(0.0, 1.0),
-        );
-        let resto = velado(carne.musculo.mix(&carne.sombra, mayor));
+        let mayor = match c.fondo {
+            Fondo::Apaga => APAGA * lit.iter().map(|(_, k)| *k).fold(0.0, f64::max),
+            Fondo::Sombra(f) => f.clamp(0.0, 1.0),
+            Fondo::SinDato(_) => 0.0,
+        };
+        let resto = match c.fondo {
+            Fondo::SinDato(a) => opaco(carne.neutro, opacidad * a.clamp(0.0, 1.0)),
+            Fondo::Apaga | Fondo::Sombra(_) => velado(carne.musculo.mix(&carne.sombra, mayor)),
+        };
         let trabaja = p.lado().map(crate::postura::Lado::sufijo);
         for (parte, malla) in d.musculo.meshes(|_| Some(resto)).unwrap_or_else(atar) {
             let de_lado = lado_de(&parte).is_none_or(|l| trabaja.is_none_or(|t| l == t));
