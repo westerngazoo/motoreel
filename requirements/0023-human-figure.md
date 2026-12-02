@@ -72,7 +72,10 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
   depths of a squat). The arms reach a grip point by two links, the elbow down and back.
 - **AC7. Drawn by layers.** For a pose and `Capas` (skin whole, opening at `u` or gone; muscle
   opacity; up to three lit groups, each with a level in [0, 1]; bones none, landmarks or x-ray;
-  a background level shared by several figures), the module returns the frame's objects: the
+  the groups not lit: toward the shadow by a level shared by several figures, or, when a scale
+  colours the lit groups and the others carry no data, in a neutral of their own at an opacity
+  so they never read as a level of the scale and the lit groups show through them), the module
+  returns the frame's objects: the
   ink hulls as a batch of their own before the body; the body; then, as batches of their own,
   the pelvis (when the pose asks), the neck and the head. A lit limb group lights the working
   side when the pose has one, both otherwise. Out-of-range levels are clamped, never an error.
@@ -122,6 +125,7 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
 | 2026-12-01 | **Accepted**, with OQ-3 as proposed | The owner: «Aceptado» |
 | 2026-12-01 | **The upper arm and the forearm fitted apart**, as an optional third stage of the fit (AC5 amended to say so) | The owner, on the architect's review of SPEC-0023: the fbf code fits the arm as one; the stage keeps the reels' bytes and lets an app fit each person |
 | 2026-12-01 | **A crate of its own, `motoreel-humano`**, instead of a feature-gated module in `motoreel` (§1, AC1, AC2, AC10 amended) | The owner, on the architect's suggestion: the meshes live in the package, no feature flag, the kernel untouched, dependencies pointing to the core |
+| 2026-12-02 | **AC7: the groups without data, neutral and translucent** (AC7 amended) | The owner («sí, hazlo»), on `designer`'s review of the fbf app teaser: toward the shadow, the groups without data read as the scale's 0, and the press's arm and trunk hid its quadriceps. The prototype at 50 % shown to the owner |
 | 2026-12-01 | **AC4: the head's landmarks ordered by batch**, not by a separating plane (AC4 reworded) | `qa` at sign-off: the asset's skull and jaw touch the neck's muscle (its bytes are pinned by AC1). The neck and the head are already batches after the body (AC7). **Pending the owner's approval on the PR** |
 
 ## Changelog
@@ -129,3 +133,4 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
 - 2026-12-01: drafted; accepted; amended (the arm in two stages, a crate of its own).
 - 2026-12-01: AC4 states how the head's landmarks are ordered (by batch), found by `qa` at
   sign-off: the asset's skull and jaw touch the neck's muscle. For the owner's approval on the PR.
+- 2026-12-02: AC7 amended: the groups not lit can carry no data, in a neutral at an opacity.

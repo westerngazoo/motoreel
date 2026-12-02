@@ -217,11 +217,16 @@ fbf's `humano_capas`, the materials from the caller (the palette is the account'
 /// The skin's materials, by the asset's names: `skin_blue` → `piel`, `skin_shorts` → `short`,
 /// `skin_shoe` → `tenis`, `skin_ink` → `tinta`; and the x-ray's bone.
 pub struct Ropa { pub piel: Material, pub short: Material, pub tenis: Material, pub tinta: Material, pub hueso_rayos: Material }
-/// The muscles' looks: at rest, its shadow tone, the load colour, the bone seen with the muscles.
-pub struct Carne { pub musculo: Material, pub sombra: Material, pub carga: Material, pub hueso: Material }
+/// The muscles' looks: at rest, its shadow tone, the load colour, the bone seen with the muscles,
+/// and the neutral of the groups without data.
+pub struct Carne { pub musculo: Material, pub sombra: Material, pub carga: Material, pub hueso: Material, pub neutro: Material }
 pub enum Grupo { Deltoides, Pectoral, Dorsal, Trapecio, Biceps, Triceps, Antebrazo, Abdomen, Gluteo, Cuadriceps, Isquiotibiales, Pantorrilla }
 pub enum Huesos { Ninguno, Vistos, Rayos }
-pub struct Capas { pub piel: Option<f64>, pub musculo: f64, pub enciende: [Option<(Grupo, f64)>; 3], pub hueso: Huesos, pub fondo: Option<f64> }
+/// The groups not lit while others are: toward the shadow (by `APAGA` × the brightest level, or
+/// by a level figures side by side share), or carrying no data: `Carne::neutro` at an opacity
+/// (times the muscles'), so they never read as a level of the scale and the lit ones show through.
+pub enum Fondo { Apaga, Sombra(f64), SinDato(f64) }
+pub struct Capas { pub piel: Option<f64>, pub musculo: f64, pub enciende: [Option<(Grupo, f64)>; 3], pub hueso: Huesos, pub fondo: Fondo }
 impl Capas { pub const PIEL: Capas; pub const MUSCULO: Capas; pub const RAYOS: Capas; pub fn con(self, g: Grupo, k: f64) -> Capas; }
 pub const APAGA: f64 = 0.25;
 pub const TINTA_SE_VA: f64 = 0.14;
@@ -288,7 +293,7 @@ precise meaning (2.6).
 mod ajuste; mod angulos; mod capas; mod cuerpo; mod error; mod postura; mod sagital;
 pub use ajuste::{Ajuste, Base, Medidas, TramosBrazo};
 pub use angulos::{Angulos, Manos};
-pub use capas::{contornos, figura_en, Capas, Carne, Grupo, Huesos, Ropa, APAGA, TINTA_SE_VA};
+pub use capas::{contornos, figura_en, Capas, Carne, Fondo, Grupo, Huesos, Ropa, APAGA, TINTA_SE_VA};
 pub use cuerpo::{cuerpo, Cuerpo};
 pub use error::{ErrorCuerpo, ErrorMedidas, ErrorPose};
 pub use postura::{mover, piel, Lado, Postura};
@@ -331,7 +336,7 @@ None.
 | AC4 | `ac4::a_plane_separates_each_landmark_from_each_muscle` (the body's), `ac4::the_head_is_ordered_by_batch`, `ac4::the_layers_stay_low_poly`, `ac4::muscles_are_glass_and_bones_inner` |
 | AC5 | `ac5::the_fit_puts_the_joints_at_the_lengths` (each stage; stage 3 on the rest chain of `Angulos`), `ac5::the_arm_in_two_puts_the_elbow_and_the_grip_at_their_lengths`, `ac5::bad_lengths_are_typed_errors_naming_the_field`, `ac5::the_assets_own_lengths_are_the_identity` (1e-15 relative) |
 | AC6 | `ac6::a_sagittal_pose_puts_the_joints_on_its_points` (three depths: hip, knee, ankle and the shoulder of 2.6, to 1e-9 m), `ac6::the_arm_reaches_its_grip` (0.02 m), `ac6::bad_poses_are_rejected` (non-finite, coincident, `Rectos` of zero, a grip on its shoulder), `ac6::turning_the_thigh_moves_knee_and_ankle_rigidly` (1e-12), `ac6::turning_the_shank_leaves_hip_and_knee`, `ac6::a_fitted_person_turned_stays_one_chain` (stage 3, turned), `ac6::no_turn_is_the_fitted_rest` (stages 1–2), `ac6::bad_turns_are_rejected` (unknown, repeated, a grip, a translation) |
-| AC7 | `ac7::layers_give_the_parts_asked_for`, `ac7::batches_come_in_order` (on the composed sequence), `ac7::a_limb_group_lights_the_working_side` (with a local `Postura` whose `lado` is `Some`), `ac7::without_a_working_side_a_limb_group_lights_both`, `ac7::a_shared_background_and_levels_of_their_own`, `ac7::levels_are_clamped` |
+| AC7 | `ac7::layers_give_the_parts_asked_for`, `ac7::batches_come_in_order` (on the composed sequence), `ac7::a_limb_group_lights_the_working_side` (with a local `Postura` whose `lado` is `Some`), `ac7::without_a_working_side_a_limb_group_lights_both`, `ac7::a_shared_background_and_levels_of_their_own`, `ac7::levels_are_clamped`, `ac7::groups_without_data_are_neutral_and_translucent` (the lit ones keep their shadow-to-load tone; the opacity clamped) |
 | AC8 | `ac8::the_contract_names_every_segment_and_group` |
 | AC9 | `ac9::two_renders_and_four_threads_are_byte_identical`, `ac9::the_golden_matches`, `ac9::the_fbf_reference_matches_bit_for_bit` (2.8) |
 | AC10 | `cargo tree -p motoreel-humano -e normal` shows `motoreel` and `garust` only; `motoreel`'s own frames and the anatomy example's (md5 before and after) unchanged; `crates/motoreel/tests/rig.rs`: `joints_reads_the_rig`, `a_bad_row_is_an_error_with_its_number`, `segment_of_a_part`, `first_materials_by_object`, `recolor_by_centroid` |
@@ -348,6 +353,7 @@ None.
 | 2026-12-01 | SHA-256 and FNV-1a written in `tests/common`, no dependency | `sha2` rejected: the crate's graph stays `motoreel` and `garust` (AC10) |
 | 2026-12-01 | **Revision 5.** `Angulos` chains each joint to its parent's stretch (§2.6); `TramosBrazo::de(&Base)` (the identity, as `Medidas::de`) and getters on `Ajuste` (`base`, `tramos`, `medidas`); `NoEsRotor` also for a non-finite motor | Found in the red/green loop: with stage 3, joint angles about each segment's own joint left the legs apart at rest, the case an app fitting a person needs. To review by the architect on the PR |
 | 2026-12-01 | Revision 5, after the PR review: the required segments complete; `posado` and `P2` listed; the head's landmarks ordered by batch (R-0023 AC4 worded so); the reference compares matrices | The architect (findings 2, 3, 6) and `qa` (the skull and jaw touch the neck's muscle) |
+| 2026-12-02 | **`Fondo` replaces `fondo: Option<f64>`**: `Apaga` (was `None`), `Sombra(f)` (was `Some(f)`), `SinDato(a)` new; `Carne::neutro` | R-0023 AC7 amended (the owner). One enum, not a second field that would override the first; the old two keep their arithmetic, so the reference and the golden are unchanged |
 | 2026-12-01 | `piel`, `contornos`, `figura_en` return `Result<_, MeshError>`; `Ajuste`'s fields private; `Sagital` without `Medidas` uses `Medidas::de(&Base)`; `ErrorCuerpo::Rig(RigError)` | The architect (revision 3): no panic a foreign `Postura` can reach, no stale cache, a defined default, the row number kept. Approved on these changes |
 
 ## Changelog
@@ -358,3 +364,4 @@ None.
   private fields, the CI workflow); revision 4 (fallible drawing, private `Ajuste`, `Sagital`'s
   default lengths, `ErrorCuerpo::Rig`). Architect: APPROVE. Revision 5 (the chain of `Angulos`,
   `TramosBrazo::de`, `Ajuste`'s getters).
+- 2026-12-02: `Fondo` (`Apaga`, `Sombra`, `SinDato`) and `Carne::neutro` (R-0023 AC7 amended).
