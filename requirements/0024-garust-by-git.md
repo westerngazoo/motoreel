@@ -1,6 +1,6 @@
 # R-0024 — garust by git rev («motoreel como dependencia git»)
 
-- **Status:** Draft
+- **Status:** Accepted (OQ-4, the CI, still open: AC4 and AC5 are proven locally until it is settled)
 - **Milestone:** MC (the creator pipeline)
 - **Owner:** Gustavo Delgadillo (westerngazoo)
 - **Created:** 2026-12-02
@@ -99,7 +99,7 @@ repository changed).**
 
 ## 5. Open questions
 
-- **OQ-1. Which rev, and how it moves.** *Recommendation:* pin `5aae4a92b207bc2ceee1ae5bcdb8941076f6f224`,
+- ~~**OQ-1. Which rev, and how it moves.**~~ Settled 2026-12-02 as recommended. *Recommendation:* pin `5aae4a92b207bc2ceee1ae5bcdb8941076f6f224`,
   garust's `main` today and the same rev fitAI's backend pins (`garust-core`, `garust-geo`,
   `garust-physics`). The same URL and rev are one Cargo source: a graph holding both fitAI
   and motoreel then holds one garust, so their types are the same types. Bumping: a garust
@@ -108,7 +108,7 @@ repository changed).**
   `cargo update -p garust`, and passes the gates. Pin a rev, not a branch (a branch moves
   under a lock that is not refreshed) and not the `v0.1.0` tag (it predates what motoreel
   uses).
-- **OQ-2. Local sibling development.** Options:
+- ~~**OQ-2. Local sibling development.**~~ Settled 2026-12-02: (c). Options:
   (a) a committed `[patch."https://github.com/westerngazoo/garust"] garust = { path = "../garust" }`
   in the root manifest — rejected: it reintroduces the outside path, breaks worktrees and CI
   again, and a `[patch]` of a dependency is ignored when motoreel is itself a dependency;
@@ -118,7 +118,7 @@ repository changed).**
   gates with
   `--config 'patch."https://github.com/westerngazoo/garust".garust.path="<abs path to garust>"'`
   until garust's half lands, then bump the rev. The command is in `project-specifics.md`.
-- **OQ-3. The path consumers: guion-video-creator and rotorf-sico.** Both take `motoreel` by
+- ~~**OQ-3. The path consumers: guion-video-creator and rotorf-sico.**~~ Settled 2026-12-02: (a), the motoreel PR first. Both take `motoreel` by
   path *and* `garust` by path (guion-video-creator at the workspace root; rotorf-sico in
   `fbf/motor`, and through `physics-lab/mecanica`). After this change, the path to motoreel
   brings garust from git while their own line brings it from disk: two `garust` packages,
@@ -139,8 +139,12 @@ repository changed).**
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
-| | | |
+| 2026-12-02 | **OQ-1: garust pinned at `5aae4a92b207bc2ceee1ae5bcdb8941076f6f224`** in the root `[workspace.dependencies]`; a bump is a garust PR to `main`, then a `chore(deps)` PR here | The owner, relayed verbatim by the fitAI session: «si acepto 1  23» |
+| 2026-12-02 | **OQ-2: no `[patch]` committed**; a cross-repository change runs the gates with `--config 'patch…'`, documented in `project-specifics.md` | The owner, same answer |
+| 2026-12-02 | **OQ-3: the consumers add a `[patch]` back to their local garust**; the motoreel PR lands first, with that recipe in its description | The owner accepted OQ-3 in the same answer. *That the motoreel PR goes first* is the fitAI session's recommendation to the owner, taken as settled unless the owner says otherwise |
+| 2026-12-02 | **OQ-4 (CI) open**: `checks.yml` is not changed by this PR until the owner answers | The owner has not answered it yet |
 
 ## Changelog
 
 - 2026-12-02: drafted, at fitAI's request (SPEC-0069 slice 69-0).
+- 2026-12-02: accepted with OQ-1, OQ-2 and OQ-3 as proposed; OQ-4 open.
