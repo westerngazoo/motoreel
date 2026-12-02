@@ -16,7 +16,9 @@ mod sagital;
 
 pub use ajuste::{Ajuste, Base, Medidas, TramosBrazo};
 pub use angulos::{Angulos, Manos};
-pub use capas::{contornos, figura_en, Capas, Carne, Grupo, Huesos, Ropa, APAGA, TINTA_SE_VA};
+pub use capas::{
+    contornos, figura_en, Capas, Carne, Fondo, Grupo, Huesos, Ropa, APAGA, TINTA_SE_VA,
+};
 pub use cuerpo::{cuerpo, Cuerpo};
 pub use error::{ErrorCuerpo, ErrorMedidas, ErrorPose};
 pub use postura::{mover, piel, Lado, Postura};

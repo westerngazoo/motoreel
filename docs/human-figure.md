@@ -123,8 +123,12 @@ name keeps the identity motor; in `Angulos` it keeps its parent's motion.
 - **The muscles** (`musculo`, an opacity): bound as skin, so under the x-ray they are glass.
 - **The bones** (`Huesos`): `Ninguno`; `Vistos`, the landmarks only, as any surface; `Rayos`, the
   whole skeleton as `Layer::Inner`, lit under the x-ray only.
-- **Up to three lit groups** (`enciende`), each with a level in [0, 1], toward `Carne::carga`; the
-  others toward `Carne::sombra` by `fondo` (by default `APAGA` = 0.25 times the brightest level).
+- **Up to three lit groups** (`enciende`), each with a level in [0, 1], toward `Carne::carga`. The
+  others follow `fondo`: `Fondo::Apaga`, toward `Carne::sombra` by `APAGA` = 0.25 times the
+  brightest level; `Fondo::Sombra(f)`, by a level `f` that figures side by side share; or
+  `Fondo::SinDato(a)`, when a scale colours the lit groups and the others carry no data: in
+  `Carne::neutro` at opacity `a`, so they never read as the scale's 0 and the lit groups show
+  through them (the lit ones then go from `Carne::musculo` to `Carne::carga`).
   A limb's group lights the working side when the pose has one (`Postura::lado`), both otherwise;
   a trunk's group (the glutes ride the pelvis) lights both. Out-of-range levels are clamped.
 
