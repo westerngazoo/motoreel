@@ -17,8 +17,8 @@ default = ["text"]
 text = ["dep:motoreel-typeset"]
 
 [dependencies]
-# Path dep during development; garust gains capabilities upstream as needed.
-garust = { path = "../../../garust", features = ["physics"] }
+# Pinned once in the root manifest (R-0024); garust gains capabilities upstream as needed.
+garust = { workspace = true, features = ["physics"] }
 # Real type (R-0009). Optional: see the `text` feature above.
 motoreel-typeset = { path = "../motoreel-typeset", optional = true }
 
