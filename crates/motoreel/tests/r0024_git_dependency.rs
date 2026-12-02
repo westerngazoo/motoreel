@@ -104,7 +104,9 @@ fn ac2_garust_is_one_git_rev_recorded_in_the_lock() {
     let (_, root_manifest) = &all[0];
     let rev = garust_rev(root_manifest).expect("garust by git in [workspace.dependencies]");
     assert_eq!(rev.len(), 40, "a full commit id, not a short one");
-    assert!(rev.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()));
+    assert!(rev
+        .bytes()
+        .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()));
     for (dir, text) in &all[1..] {
         for line in text.lines().filter(|l| l.starts_with("garust =")) {
             assert!(
@@ -124,7 +126,8 @@ fn ac2_garust_is_one_git_rev_recorded_in_the_lock() {
 #[test]
 fn ac2_a_branch_or_a_path_is_not_a_pin() {
     let by_path = "garust = { path = \"../garust\" }";
-    let by_branch = "garust = { git = \"https://github.com/westerngazoo/garust\", branch = \"main\" }";
+    let by_branch =
+        "garust = { git = \"https://github.com/westerngazoo/garust\", branch = \"main\" }";
     assert_eq!(garust_rev(by_path), None);
     assert_eq!(garust_rev(by_branch), None);
 }
