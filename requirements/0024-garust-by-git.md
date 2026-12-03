@@ -1,6 +1,6 @@
 # R-0024 — garust by git rev («motoreel como dependencia git»)
 
-- **Status:** Accepted (OQ-4, the CI, still open: AC4 and AC5 are proven locally until it is settled)
+- **Status:** Accepted (implemented: manifests in #18, CI in the follow-up PR; QA sign-off pending)
 - **Milestone:** MC (the creator pipeline)
 - **Owner:** Gustavo Delgadillo (westerngazoo)
 - **Created:** 2026-12-02
@@ -132,7 +132,7 @@ repository changed).**
   motoreel's bumps.
   The owner decides whether the motoreel PR waits for those two one-line changes or lands
   first with the recipe in its description.
-- **OQ-4. CI.** The sibling garust checkout leaves `checks.yml`; AC4's consumer step comes in.
+- ~~**OQ-4. CI.**~~ Settled 2026-12-02: as proposed. The sibling garust checkout leaves `checks.yml`; AC4's consumer step comes in.
   This changes CI and needs the owner's OK.
 
 ## 6. Decision log
@@ -142,9 +142,11 @@ repository changed).**
 | 2026-12-02 | **OQ-1: garust pinned at `5aae4a92b207bc2ceee1ae5bcdb8941076f6f224`** in the root `[workspace.dependencies]`; a bump is a garust PR to `main`, then a `chore(deps)` PR here | The owner, relayed verbatim by the fitAI session: «si acepto 1  23» |
 | 2026-12-02 | **OQ-2: no `[patch]` committed**; a cross-repository change runs the gates with `--config 'patch…'`, documented in `project-specifics.md` | The owner, same answer |
 | 2026-12-02 | **OQ-3: the consumers add a `[patch]` back to their local garust**; the motoreel PR lands first, with that recipe in its description | The owner accepted OQ-3 in the same answer. *That the motoreel PR goes first* is the fitAI session's recommendation to the owner, taken as settled unless the owner says otherwise |
-| 2026-12-02 | **OQ-4 (CI) open**: `checks.yml` is not changed by this PR until the owner answers | The owner has not answered it yet |
+| 2026-12-02 | **OQ-4 (CI) open**: `checks.yml` is not changed by #18 until the owner answers | The owner had not answered it yet |
+| 2026-12-02 | **OQ-4: the CI changes as proposed**: no sibling garust checkout; a step builds a consumer outside the repository from this checkout as a `file://` git source and draws a frame (AC4) | The owner, relayed verbatim by the fitAI session: «si al CI, merge #18 y sigue con 69-b» |
 
 ## Changelog
 
 - 2026-12-02: drafted, at fitAI's request (SPEC-0069 slice 69-0).
 - 2026-12-02: accepted with OQ-1, OQ-2 and OQ-3 as proposed; OQ-4 open.
+- 2026-12-02: OQ-4 settled; the manifests merged (#18); the CI change follows.
