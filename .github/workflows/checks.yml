@@ -12,14 +12,13 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
+      # garust comes by git rev from the lock (R-0024): no sibling checkout.
+      # Full history so the R-0024 AC4 step can take this checkout as a git
+      # source, as a remote consumer takes motoreel.
       - uses: actions/checkout@v4
         with:
           path: motoreel
-      # garust is a sibling path dependency (crates/motoreel/Cargo.toml).
-      - uses: actions/checkout@v4
-        with:
-          repository: westerngazoo/garust
-          path: garust
+          fetch-depth: 0
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -47,9 +46,7 @@ jobs:
         working-directory: motoreel
         run: cargo clippy --workspace --all-targets -- -D warnings
 
-      # Scoped to the package on purpose: `--all` follows the garust path
-      # dependency and reformats it under the wrong config
-      # (project-specifics.md).
+      # Scoped to the workspace's packages, as project-specifics.md states.
       - name: format
         working-directory: motoreel
         run: cargo fmt -p motoreel -p motoreel-typeset -p motoreel-humano --check
@@ -95,3 +92,41 @@ jobs:
             echo "the AC12 encode test did not run"
             exit 1
           fi
+
+      # R-0024 AC4: a crate outside the repository takes motoreel-humano by
+      # git at the commit under test (no path, no [patch]), builds, and draws
+      # a frame. Cargo checks the source out alone, so a manifest path that
+      # leaves the repository fails here exactly as it would for fitAI.
+      # One `garust` in its lock: the consumer's garust and motoreel's are the
+      # same types.
+      - name: R-0024 AC4, a consumer by git draws a frame
+        shell: bash
+        env:
+          CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+        run: |
+          set -euo pipefail
+          rev=$(git -C motoreel rev-parse HEAD)
+          garust_rev=$(sed -n 's/^garust = { git = "https:\/\/github.com\/westerngazoo\/garust", rev = "\([0-9a-f]*\)" }$/\1/p' motoreel/Cargo.toml)
+          test -n "$garust_rev"
+          src="file://$GITHUB_WORKSPACE/motoreel"
+          dir="$RUNNER_TEMP/git-consumer"
+          mkdir -p "$dir/src"
+          cp motoreel/ci/git-consumer/main.rs "$dir/src/main.rs"
+          cat > "$dir/Cargo.toml" <<EOF
+          [package]
+          name = "r0024-git-consumer"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+
+          [workspace]
+
+          [dependencies]
+          motoreel = { git = "$src", rev = "$rev", default-features = false }
+          motoreel-humano = { git = "$src", rev = "$rev" }
+          garust = { git = "https://github.com/westerngazoo/garust", rev = "$garust_rev" }
+          EOF
+          cd "$dir"
+          cargo run -- "$dir/out"
+          test "$(head -c 2 out/frame_00000.ppm)" = "P6"
+          test "$(grep -c '^name = "garust"$' Cargo.lock)" = "1"
