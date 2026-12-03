@@ -4,6 +4,7 @@
 
 use crate::cuerpo::cuerpo;
 use crate::error::ErrorMedidas;
+use crate::postura::Lado;
 
 /// The asset's rest joints the fit reads: the left shoulder and grip.
 fn hombro_agarre_en_reposo() -> ([f64; 3], [f64; 3]) {
@@ -391,6 +392,27 @@ impl Ajuste {
     #[must_use]
     pub fn junta(&self, seg: &str) -> Option<[f64; 3]> {
         cuerpo().junta_en_reposo(seg).map(|p| self.al_mundo(seg, p))
+    }
+
+    /// The fitted joint of a segment the rig always has.
+    ///
+    /// # Panics
+    /// Never for a segment `Cuerpo::parse` requires, the only ones the crate asks for
+    /// (SPEC-0023 §2.9); the message names the segment.
+    pub(crate) fn junta_requerida(&self, seg: &str) -> [f64; 3] {
+        self.junta(seg)
+            .unwrap_or_else(|| panic!("`Cuerpo::parse` requires `{seg}`"))
+    }
+
+    /// The fitted distance from the elbow's joint to the wrist's on side `lado`, m: where the fit
+    /// (stages 1–2) puts the wrist along the forearm, whose length `TramosBrazo::antebrazo` sets
+    /// to the grip. Stage 3 does not change it. A caller drawing a model's wrist states the
+    /// offset `|codo_muneca − its forearm|` with it (R-0025 AC4).
+    #[must_use]
+    pub fn codo_muneca(&self, lado: Lado) -> f64 {
+        let l = lado.sufijo();
+        self.junta_requerida(&format!("forearm_{l}"))[1]
+            - self.junta_requerida(&format!("hand_{l}"))[1]
     }
 
     /// The four lengths the sagittal pose uses: stage 3's, or those stages 1–2 give.

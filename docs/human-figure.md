@@ -82,6 +82,12 @@ against what stage 1 gives); a rejected one is an `ErrorMedidas` naming its fiel
 of stage 3 over a scaled base can therefore exceed 2×. `Base::del_cuerpo()`,
 `TramosBrazo::de(&base)` and `Medidas::de(&base)` give the identity up to rounding.
 
+**Where the wrist falls.** Stage 2 sets the elbow-to-**grip** length; the wrist keeps the asset's
+share of it (elbow→wrist 0.2699 m of elbow→grip 0.3828 m at rest, 70.5 %).
+`Ajuste::codo_muneca(lado)` is the fitted elbow-to-wrist length: a model with its own forearm
+length states the wrist's offset from it, `|codo_muneca − forearm|` (for a 1.75 m body measured
+by Winter's fractions, about 8 mm).
+
 ## 4. The poses (`Postura`)
 
 **`Sagital`**, from a `PoseSagital`: the hip, the knee and the ankle as (forward, up) points,
@@ -98,6 +104,31 @@ along a direction). Exactly:
 
 A pose that is not finite, has two of its hip, knee and ankle within 1 mm, straight arms along
 zero, or a grip within 1 mm of its shoulder is an `ErrorPose`.
+
+**One working arm: `Sagital::con_un_brazo(lado, brazo, flexion)`** (R-0025). It re-poses the arm
+on side `lado` by two angles, radians, forward positive: the upper arm `brazo` from hanging and the
+forearm `flexion` further, `(sin a, −cos a)` in the (forward, up) plane, the forearm at
+`a + flexion`, the convention of fitAI's served arm (its degrees convert with `to_radians` and
+nothing else). Exactly:
+
+- the shoulder is where the trunk carries it (unchanged);
+- the drawn elbow is `shoulder + brazo_ajustado · (sin brazo, −cos brazo)`, to 1e-9 m, with
+  `brazo_ajustado` the fit's upper arm (`TramosBrazo::brazo` when given); each segment's far end
+  is the next joint, to 1e-9 m;
+- the forearm points along `(sin(brazo + flexion), −cos(brazo + flexion))` and the drawn wrist is
+  on that line at `Ajuste::codo_muneca` from the elbow (§3): a model's wrist is on the same ray,
+  `|codo_muneca − forearm|` away, in every frame;
+- the shoulder's, elbow's and wrist's joints share one x: the arm's own sagittal plane (the grip
+  keeps the asset's small offset from the forearm's axis).
+
+The other arm keeps what `PoseSagital::brazos` gave it: `Rectos { hacia: (0.0, -1.0) }` hangs it.
+`Sagital::new` validates `brazos` for both arms, the one replaced too. The pose names `lado` its
+working side: that hand is drawn closed and the other open, and a lit limb group lights on that
+side only, **legs included** (a lit `Cuadriceps` lights that side's thigh). A non-finite angle,
+or a `brazo + flexion` that overflows, is `ErrorPose::NoFinito` naming the angle; any other angle
+draws, its anatomical range being the caller's. Called again, the last call's side works and an
+arm a call posed keeps that call's angles. The shoulder does not move, nothing leaves the plane,
+and nothing checks the forearm against the trunk or the thigh.
 
 **`Angulos`**, from a rotor per segment (radians, garust's convention; axes the world's at the
 fitted rest pose), applied at the segment's joint relative to its parent, composed root to leaf
