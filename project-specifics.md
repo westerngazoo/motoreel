@@ -34,9 +34,9 @@ The concrete commands referenced by `CLAUDE.md` §6 and by the `architect` and
 - **Test command:** `cargo test --workspace`
 - **Lint command:** `cargo clippy --workspace --all-targets -- -D warnings`
 - **Format-check command:** `cargo fmt -p motoreel -p motoreel-typeset -p motoreel-humano --check`
-  *(scoped per package — `--all` follows the garust path dependency and formats
-  it under the wrong config; add new workspace members to this command as they
-  appear)*
+  *(scoped per package — kept from when garust was a path dependency that
+  `--all` reformatted under the wrong config (garust is by git since R-0024);
+  add new workspace members to this command as they appear)*
 - **Run the gate under CI's toolchain, not just the default one.** CI uses
   `dtolnay/rust-toolchain@stable`. A machine sitting a few releases behind
   cannot see the lints stable has since added, so a locally green gate can
