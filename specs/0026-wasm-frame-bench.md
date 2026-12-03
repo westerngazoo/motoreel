@@ -57,8 +57,8 @@ a `u64`, which JS receives as a `BigInt` (Chrome 85+, 2020):
 |--------|---------|
 | `scene_init() -> i32` | builds both scenes now (the OBJ parse and the tracks), untimed, so no timed call pays for it; returns `scene_count()` |
 | `scene_count() -> i32` | 2: `0` curl_orbit, `1` gym_orbit |
-| `frame_count(id) -> i32` | `ceil(DURATION * 30)`, the bench's count |
-| `phase_of(id, i) -> i32` | 0 faceted, 1 sweep, 2 x-ray (`timeline::at(t).xray`, as the bench) |
+| `frames(id) -> i32` | `ceil(DURATION * 30)`, the bench's count |
+| `phase(id, i) -> i32` | 0 faceted, 1 sweep, 2 x-ray (`timeline::at(t).xray`, as the bench) |
 | `frame(id, i) -> i32` | **the timed call**: `orbit::frame(scene, framing, i / 30.0)`; returns the primitive count so the work cannot be optimised away |
 | `fingerprint(id) -> u64` | stateless: every frame of the scene folded with the bench's own `Fingerprint`, untimed (bit-exact, AC5 a) |
 | `prim_total(id) -> u64` | the primitives over the whole timeline, untimed (structural, AC5 b) |

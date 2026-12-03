@@ -1,0 +1,32 @@
+# R-0026 / SPEC-0026: the orbit reels' geometry, timed in a browser.
+#
+# Its own (empty) workspace on purpose: the repository's graph stays
+# garust-only (R-0009 AC7) and `cargo test --workspace` never sees this crate.
+[workspace]
+
+[package]
+name = "motoreel-wasm-bench"
+version = "0.0.0"
+description = "Frame-time harness: motoreel's orbit reels compiled to wasm32 and timed by a static page."
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+# cdylib is the .wasm the page loads; rlib lets tests/native.rs call the same
+# functions on the host and pin the values the page compares against.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+motoreel = { path = "../../crates/motoreel" }
+# The examples read in place use garust directly, and a crate outside the
+# workspace cannot inherit `[workspace.dependencies]`, so the pin is repeated
+# here. KEEP IT EQUAL to the root Cargo.toml's rev (R-0026 OQ-1; README).
+garust = { git = "https://github.com/westerngazoo/garust", rev = "5aae4a92b207bc2ceee1ae5bcdb8941076f6f224" }
+
+# The root's release profile, copied: a crate with its own [workspace] does not
+# inherit it, and without it the phone's figures are not comparable with the
+# native bench's (about 7% in V8, 2026-12-03).
+[profile.release]
+lto = true
+codegen-units = 1
