@@ -1,6 +1,6 @@
 # R-0025 — The one-arm sagittal pose («un brazo»)
 
-- **Status:** Accepted
+- **Status:** Met (QA signed off 2026-12-03; the PR awaits the owner)
 - **Milestone:** MC (the creator pipeline)
 - **Owner:** Gustavo Delgadillo (westerngazoo)
 - **Created:** 2026-12-03
@@ -122,3 +122,5 @@ Angles are radians, as everywhere in motoreel (fitAI's degrees are converted by 
 - 2026-12-03: drafted, at fitAI's request (SPEC-0069 slice 69-0b, S-OQ-2).
 - 2026-12-03: accepted with OQ-1 to OQ-4 as recommended; AC4 and AC7 resolved.
 - 2026-12-03: AC8 amended (an overflowing forearm angle is refused); the parameter is `flexion`.
+- 2026-12-03: implemented; `architect` approved the PR; `qa` signed off every AC (16 of 17 mutants
+  killed, the survivor equivalent on this asset).
