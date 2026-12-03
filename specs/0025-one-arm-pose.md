@@ -1,6 +1,6 @@
 # SPEC-0025 — The one-arm sagittal pose
 
-- **Status:** Approved by the architect with changes (revision 2, changes applied)
+- **Status:** Accepted (revision 3: the outline approved by the owner, `flexion`, the overflow refusal)
 - **Realizes:** R-0025
 - **Author:** Claude (main session) with owner
 - **Created:** 2026-12-03
@@ -20,7 +20,7 @@ Estudio (SPEC-0069 slice 69-k) and rotorf-sico's reels draw the curl and the pus
 ```rust
 impl Sagital {
     /// The same pose with the arm on side `lado` working: the upper arm `brazo` rad from
-    /// hanging, the forearm `codo` rad further, both forward positive, in the arm's own
+    /// hanging, the forearm `flexion` rad further, both forward positive, in the arm's own
     /// sagittal plane. The other arm keeps what `PoseSagital::brazos` gave it. The pose then
     /// names `lado` as its working side: that hand is drawn closed and the other open, and a
     /// lit limb group (arm or leg) lights on that side only.
@@ -29,9 +29,9 @@ impl Sagital {
     /// call's angles (§2.3).
     ///
     /// # Errors
-    /// [`ErrorPose::NoFinito`] naming `brazo` or `codo` when it is NaN or infinite. Any finite
-    /// angle draws.
-    pub fn con_un_brazo(self, lado: Lado, brazo: f64, codo: f64) -> Result<Sagital, ErrorPose>;
+    /// [`ErrorPose::NoFinito`] naming `brazo` or `flexion` when it is NaN or infinite, or naming
+    /// `flexion` when `brazo + flexion` overflows. Any other angle draws.
+    pub fn con_un_brazo(self, lado: Lado, brazo: f64, flexion: f64) -> Result<Sagital, ErrorPose>;
 }
 
 impl Ajuste {
@@ -89,12 +89,13 @@ of operations: no operation changes, so `new`'s output is bit-identical (AC1).
 
 ### 2.3 `con_un_brazo`
 
-1. **Refuse** a non-finite `brazo` or `codo` (`NoFinito { campo: "brazo" }` / `"codo"`), before
-   any arithmetic. Nothing else is refused (R-0025 AC8).
+1. **Refuse** a non-finite `brazo` or `flexion`, or a non-finite `brazo + flexion` (the
+   forearm's angle: two finite angles can overflow), as `NoFinito { campo: "brazo" }` /
+   `"flexion"`, before any other arithmetic. Nothing else is refused (R-0025 AC8).
 2. `hombro = aplica(&self.tronco, ajuste.junta_requerida("upper_arm_" + s))`, exactly as `new`
    computes it. `Sagital` keeps the trunk's motor in a field, `tronco: Motor3`, set by `new`; no
    lookup, no panic path.
-3. `du = [0, −cos brazo, sin brazo]`, `df = [0, −cos(brazo + codo), sin(brazo + codo)]`, in
+3. `du = [0, −cos brazo, sin brazo]`, `df = [0, −cos(brazo + flexion), sin(brazo + flexion)]`, in
    the world's `[x, up, forward]` (`new`'s `en` maps the plane's (forward, up) the same way).
    Their x is 0, so the shoulder's, elbow's and wrist's joints share the shoulder's x exactly.
 4. `pon_brazo` for `lado`: it overwrites that side's three motors.
@@ -167,7 +168,7 @@ shoulder). A test needing the trunk's length reads it as
 | AC5 | The idle arm's three motors bit-equal (`to_matrix`) to `Sagital::new`'s for the same `PoseSagital` |
 | AC6 | `Capas::MUSCULO.con(Grupo::Biceps, 1.0)`: exactly one lit mesh, on the working side (its vertices' mean x has the side's sign: left is +x); both sides tried |
 | AC7 | `puno("hand_" + working)` true, the other false; `piel` returns one fist and one open hand |
-| AC8 | NaN, +∞ and −∞ for `brazo` and for `codo`: `NoFinito` naming each; `brazo = 10.0`, `codo = −3.0` draw |
+| AC8 | NaN, +∞ and −∞ for `brazo` and for `flexion`: `NoFinito` naming each; `(f64::MAX, f64::MAX)` and its negative: `NoFinito` naming `flexion`; `brazo = 10.0`, `flexion = −3.0` draw |
 | AC9 | A curl frame rendered twice and on four threads: byte-identical PPMs |
 | AC10 | `docs/human-figure.md` names `con_un_brazo` and `codo_muneca` |
 | twice | Same side twice = one call with the last angles (motors bit-equal); the other side second: the first arm keeps its angles, its hand opens, `lado()` is the second side |
@@ -221,17 +222,17 @@ fn pon_brazo(
 }
 
 impl Sagital {
-    pub fn con_un_brazo(mut self, lado: Lado, brazo: f64, codo: f64) -> Result<Sagital, ErrorPose> {
-        for (campo, v) in [("brazo", brazo), ("codo", codo)] {
+    pub fn con_un_brazo(mut self, lado: Lado, brazo: f64, flexion: f64) -> Result<Sagital, ErrorPose> {
+        let antebrazo = brazo + flexion;
+        for (campo, v) in [("brazo", brazo), ("flexion", flexion), ("flexion", antebrazo)] {
             if !v.is_finite() {
                 return Err(ErrorPose::NoFinito { campo });
             }
         }
         let hr = self.ajuste.junta_requerida(&format!("upper_arm_{}", lado.sufijo()));
         let hombro = aplica(&self.tronco, hr);
-        let c = brazo + codo;
         let du = [0.0, -brazo.cos(), brazo.sin()];
-        let df = [0.0, -c.cos(), c.sin()];
+        let df = [0.0, -antebrazo.cos(), antebrazo.sin()];
         pon_brazo(&mut self.motores, &self.ajuste, lado, hombro, du, df);
         self.lado = Some(lado);
         Ok(self)
@@ -277,8 +278,9 @@ None: R-0025's four were settled by the owner on 2026-12-03.
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
+| 2026-12-03 | Revision 3: the outline approved; the parameter is `flexion`; an overflowing `brazo + flexion` is refused (R-0025 AC8 amended) | The owner: «apruebo, usa flexion» |
 | 2026-12-03 | Revision 2, on the architect's review: the links-join and full-fit tests, AC1 on macOS, `junta_requerida`, the exactness chain of §2.6 derived, a twice-called test, `lw` from `codo_muneca`, `tronco` stored, `# Errors`/`#[must_use]`, `puno` by `lado_de`'s test, the docs on legs and on `brazos` being validated for both arms | `architect`: approved with changes |
 
 ## Changelog
 
-- 2026-12-03: drafted; revision 2 on the architect's review.
+- 2026-12-03: drafted; revision 2 on the architect's review; revision 3 on the owner's approval.

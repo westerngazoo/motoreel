@@ -69,8 +69,9 @@ Angles are radians, as everywhere in motoreel (fitAI's degrees are converted by 
   (e.g. `Biceps`), its part on the working side takes the level and the other side's does not.
 - **AC7. The hands.** The working hand is drawn closed (it holds the load); the other open
   (OQ-4 (a)).
-- **AC8. Refusals.** A non-finite angle is `ErrorPose::NoFinito` naming it. Any finite angle
-  draws: anatomical range is the caller's (fitAI's sweeps are within it).
+- **AC8. Refusals.** A non-finite angle is `ErrorPose::NoFinito` naming it, and so is a forearm
+  angle (`brazo + flexion`) that overflows, naming `flexion`. Any other angle draws: anatomical
+  range is the caller's (fitAI's sweeps are within it).
 - **AC9. Deterministic.** The same inputs give the same bytes: two renders and four threads of a
   curl frame are byte-identical (as R-0023's).
 - **AC10. The contract.** `docs/human-figure.md` §4 states the one-arm pose: its inputs, the
@@ -113,9 +114,11 @@ Angles are radians, as everywhere in motoreel (fitAI's degrees are converted by 
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
+| 2026-12-03 | **The code outline approved; the flexion parameter is named `flexion`** (not `codo`, which names the elbow's point); **AC8 amended: an overflowing forearm angle is refused**, naming `flexion` (found by `qa`: two finite angles whose sum is ∞ drew a NaN wrist) | The owner: «apruebo, usa flexion». The overflow refusal was the recommendation put to the owner with the outline |
 | 2026-12-03 | **Accepted, with every recommendation**: OQ-1 the two angles; OQ-2 (b) the elbow exact, the wrist on its ray with a stated constant offset (fitAI SPEC-0069's 69-k wrist test changes accordingly, in fitAI); OQ-3 a non-breaking method on `Sagital`; OQ-4 the idle hand open | The owner: «acepto las recomendaciones 1 2 3 4» |
 
 ## Changelog
 
 - 2026-12-03: drafted, at fitAI's request (SPEC-0069 slice 69-0b, S-OQ-2).
 - 2026-12-03: accepted with OQ-1 to OQ-4 as recommended; AC4 and AC7 resolved.
+- 2026-12-03: AC8 amended (an overflowing forearm angle is refused); the parameter is `flexion`.
