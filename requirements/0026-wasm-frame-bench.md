@@ -124,3 +124,4 @@ direction.
 ## Changelog
 
 - 2026-12-03: created (Draft).
+- 2026-12-03: AC3 (release profile), AC4 (cold pass, steady warm-up), AC5 (two fingerprints) and AC6 (validity, per-phase buckets) sharpened after the architect's review of SPEC-0026.

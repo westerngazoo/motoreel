@@ -176,14 +176,14 @@ export function percentile(sorted, p) { return sorted[Math.max(1, Math.ceil(sort
 
 Maps to R-0026 AC1–AC10.
 
-- [ ] AC1: `cargo metadata --no-deps` of the root has no `motoreel-wasm-bench`; `cargo tree -p motoreel --no-default-features` is unchanged; `git diff main -- crates` is empty.
-- [ ] AC2: `grep` shows no scene source in `tools/wasm-bench/src` beyond `#[path]` lines, the frame call and the constants.
-- [ ] AC3: `cargo build --release --target wasm32-unknown-unknown` is warning-free; `cargo tree` of the harness lists `motoreel`, `garust` and what `motoreel` itself brings; the profile equals the root's.
-- [ ] AC4–AC7: the page, run in desktop Chrome, fills the tables, the fingerprint row, the sustained series (a shortened run by query string `?sustained=10` seconds for the check) and a JSON that `JSON.parse` accepts.
-- [ ] AC5: `cargo test` in the crate pins the native fingerprints and primitive totals (and the rejected ids); in Chrome the structural row matches, and the bit-exact row either matches or the README explains it with the evidence.
-- [ ] AC8: the desktop run is recorded in the PR; the phone run is stated as not done by the agent.
-- [ ] AC9: the README's commands are executed as written from a clean clone path.
-- [ ] AC10: `cargo test --workspace`, clippy and fmt are green; `checks.yml` is byte-unchanged.
+- [x] AC1: `cargo metadata --no-deps` of the root has no `motoreel-wasm-bench`; `cargo tree -p motoreel --no-default-features` is unchanged; `git diff main -- crates` is empty.
+- [x] AC2: `grep` shows no scene source in `tools/wasm-bench/src` beyond `#[path]` lines, the frame call and the constants.
+- [x] AC3: `cargo build --release --target wasm32-unknown-unknown` is warning-free; `cargo tree` of the harness lists `motoreel`, `garust` and what `motoreel` itself brings; the profile equals the root's.
+- [x] AC4–AC7: the page, run in desktop Chrome, fills the tables, the fingerprint row, the sustained series (a shortened run by query string `?sustained=10` seconds for the check) and a JSON that `JSON.parse` accepts.
+- [x] AC5: `cargo test` in the crate pins the native fingerprints and primitive totals (and the rejected ids); in Chrome the structural row matches, and the bit-exact row either matches or the README explains it with the evidence.
+- [x] AC8: the desktop run is recorded in the PR; **the phone run is not done and not claimed**: only the owner can run it.
+- [x] AC9: the README's commands are executed as written from a clean clone path.
+- [x] AC10: `cargo test --workspace`, clippy and fmt are green; `checks.yml` is byte-unchanged.
 
 ## 7. Decision log
 
@@ -199,3 +199,4 @@ Maps to R-0026 AC1–AC10.
 ## Changelog
 
 - 2026-12-03: created (Draft).
+- 2026-12-03: revised after the architect's review (i32/u64 exports, structural fingerprint, copied release profile, steady warm-up, cold pass, validity of the sustained run); implemented; acceptance list checked on desktop Chrome. Found while implementing: the native bit-exact fingerprint holds only in release builds (debug gives `38221d43a49b679b` for `curl_orbit`), so `tests/native.rs` pins it under `not(debug_assertions)` only. Still Draft: owner acceptance pending.
