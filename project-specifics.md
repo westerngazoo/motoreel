@@ -133,8 +133,29 @@ The non-obvious domain facts:
   bivectors as oriented plane glyphs, the instantaneous screw axis of a
   motor, forque lines, energy exchange — rendered live from the simulation
   state, the way `JoinLine`/`MeetPoint` are computed live from geometry.
-- **garust dependency:** path dependency on `../garust` during development
-  (version fallback for release). Hot paths to reach for: `apply_point_fast`
+- **garust dependency (R-0024):** by git rev, never by path, declared once
+  in the root `[workspace.dependencies]`:
+  `git = "https://github.com/westerngazoo/garust"`,
+  `rev = "5aae4a92b207bc2ceee1ae5bcdb8941076f6f224"` (garust's `main` on
+  2026-12-02, the same rev fitAI's backend pins, so a graph holding both
+  holds one garust). A path that leaves the repository breaks every
+  consumer that takes motoreel by git, and every worktree; a test
+  (`r0024_git_dependency`) fails on one. **Bumping:** the garust change
+  lands in garust by its own PR to `main`; then one PR here
+  (`chore(deps): garust <short-rev>`) changes the rev, runs
+  `cargo update -p garust`, and passes the gates. **A change spanning both
+  repositories**, before garust's half is pushed: run the gates against a
+  local garust without committing anything,
+
+  ```bash
+  cargo test --workspace --config 'patch."https://github.com/westerngazoo/garust".garust.path="/abs/path/to/garust"'
+  ```
+
+  **Consumers by path** (guion-video-creator, rotorf-sico) that also take
+  garust by path need, at their root,
+  `[patch."https://github.com/westerngazoo/garust"] garust = { path = "../garust" }`,
+  or two garusts meet in their graph and their `Motor`s stop being one type.
+  Hot paths to reach for: `apply_point_fast`
   (19× single point), `apply_each_simd` (3.2× on `f32x8`, `simd` feature),
   `Motor::to_matrix` for a once-per-frame matrix handoff (garust RFC-001
   App. E/G). Motor splines (`Motor::bezier`) are reachable

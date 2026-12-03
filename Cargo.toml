@@ -7,6 +7,12 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/westerngazoo/motoreel"
 
+[workspace.dependencies]
+# By git rev, never by path: a path outside the repository breaks every
+# consumer that takes motoreel by git, and every worktree (R-0024). The rev
+# is garust's main and the one fitAI pins; bump it per project-specifics.md.
+garust = { git = "https://github.com/westerngazoo/garust", rev = "5aae4a92b207bc2ceee1ae5bcdb8941076f6f224" }
+
 [profile.release]
 lto = true
 codegen-units = 1

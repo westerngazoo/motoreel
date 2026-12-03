@@ -76,6 +76,7 @@ checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 [[package]]
 name = "garust"
 version = "0.1.0"
+source = "git+https://github.com/westerngazoo/garust?rev=5aae4a92b207bc2ceee1ae5bcdb8941076f6f224#5aae4a92b207bc2ceee1ae5bcdb8941076f6f224"
 dependencies = [
  "garust-core",
  "garust-geo",
@@ -85,10 +86,12 @@ dependencies = [
 [[package]]
 name = "garust-core"
 version = "0.1.0"
+source = "git+https://github.com/westerngazoo/garust?rev=5aae4a92b207bc2ceee1ae5bcdb8941076f6f224#5aae4a92b207bc2ceee1ae5bcdb8941076f6f224"
 
 [[package]]
 name = "garust-geo"
 version = "0.1.0"
+source = "git+https://github.com/westerngazoo/garust?rev=5aae4a92b207bc2ceee1ae5bcdb8941076f6f224#5aae4a92b207bc2ceee1ae5bcdb8941076f6f224"
 dependencies = [
  "garust-core",
 ]
@@ -96,6 +99,7 @@ dependencies = [
 [[package]]
 name = "garust-physics"
 version = "0.1.0"
+source = "git+https://github.com/westerngazoo/garust?rev=5aae4a92b207bc2ceee1ae5bcdb8941076f6f224#5aae4a92b207bc2ceee1ae5bcdb8941076f6f224"
 dependencies = [
  "garust-core",
  "garust-geo",
