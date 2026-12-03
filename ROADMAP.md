@@ -92,7 +92,7 @@ performance nicety.)*
 | Req | Capability | Spec | Status |
 |-----|------------|------|--------|
 | R-0011 | SIMD fast path in the render loop: ≥3× over scalar on a 10k-vertex scene (RFC-012 A6) | SPEC-0011 | Backlog |
-| R-0026 | Frame time in a browser: the orbit reels' geometry (`curl_orbit`, `gym_orbit`) compiled to `wasm32` and timed by a static page on a phone — p50/p95/p99 by phase, a fingerprint against native, a 5-minute throttling run, a copyable JSON; a tool outside the workspace, `tools/wasm-bench/` | SPEC-0026 | Draft: requirement and spec written 2026-12-03, owner acceptance pending |
+| R-0026 | Frame time in a browser: the orbit reels' geometry (`curl_orbit`, `gym_orbit`) compiled to `wasm32` and timed by a static page on a phone — p50/p95/p99 by phase, a fingerprint against native, a 5-minute throttling run, a copyable JSON; a tool outside the workspace, `tools/wasm-bench/` | SPEC-0026 | **Accepted 2026-12-03**: implemented, desktop-Chrome run done, PR open; QA sign-off and the run on the phone pending |
 
 ## Sequencing rules
 

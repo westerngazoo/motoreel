@@ -1,6 +1,6 @@
 # SPEC-0026 — The wasm frame-time harness
 
-- **Status:** Draft
+- **Status:** Accepted (implemented; QA sign-off pending)
 - **Realizes:** R-0026
 - **Author:** Claude (with the owner)
 - **Created:** 2026-12-03
@@ -99,7 +99,7 @@ first fills it too, so the exports are total.
   one that goes red if they ever move. Two rows, two verdicts (AC5).
 - **Sustained.** A button runs the two scenes alternately, back to back, for 5 minutes (a
   scene's whole timeline per turn); each minute's p50 and p95, overall and per phase, with
-  sample counts, go in the series. R-0026 OQ-3 settles the pacing; the default is back to
+  sample counts, go in the series. R-0026 OQ-3 settled the pacing: back to
   back. `visibilitychange` is recorded: a run in which the page was ever hidden is marked
   `invalid` in the JSON. A Wake Lock would need a secure context, which an `http://` LAN page
   is not, so the README says to set the screen timeout to its maximum instead.
@@ -166,11 +166,9 @@ export function percentile(sorted, p) { return sorted[Math.max(1, Math.ceil(sort
 
 ## 5. Open questions
 
-- **OQ-1.** R-0026 OQ-1 (the second garust pin) and OQ-3 (pacing) are the owner's. The
+- **OQ-1.** R-0026 OQ-1 (the second garust pin) and OQ-3 (pacing): settled by the owner 2026-12-03 as recommended: the pin is repeated, the sustained run is back to back. The
   harness lock must move with the root's on a garust bump; the README says so.
-- **OQ-2.** Whether the harness builds `motoreel` with `default-features = false` (≈ 12 KB
-  and the `ab_glyph` stack less): only if the reels carry no text, which the compile settles;
-  default features stay otherwise, to be the build the Estudio ships.
+- **OQ-2.** Whether the harness builds `motoreel` with `default-features = false`: settled 2026-12-03, no. Default features stay, to be the build the Estudio ships (the cost is about 12 KB of wasm and the `ab_glyph` stack).
 
 ## 6. Acceptance criteria
 
@@ -189,6 +187,7 @@ Maps to R-0026 AC1–AC10.
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
+| 2026-12-03 | **SPEC-0026 accepted** with R-0026 (owner: «acepto R-0026 y las tres OQ como están»); the spec's own OQ-2 (default features) settled as recommended: they stay | The owner accepted the requirement and its open questions with the defaults proposed; the spec's remaining question had the same standing |
 | 2026-12-03 | `extern "C"` exports, no wasm-bindgen | Two integer-in, integer-out functions do not earn a dependency or a generated glue file; wasm-bindgen is the alternative rejected |
 | 2026-12-03 | Per-call samples, not the minimum of rounds | The bench's minimum of rounds estimates a frame's own cost on a quiet desktop; on a phone the spikes (GC, throttling, other apps) are the finding, so a p95 over single calls is what the Estudio would feel |
 | 2026-12-03 | Fingerprint by the bench's own `common::Fingerprint`, read in place | One hash, so a mismatch is the platform and not a second implementation |
@@ -200,3 +199,4 @@ Maps to R-0026 AC1–AC10.
 
 - 2026-12-03: created (Draft).
 - 2026-12-03: revised after the architect's review (i32/u64 exports, structural fingerprint, copied release profile, steady warm-up, cold pass, validity of the sustained run); implemented; acceptance list checked on desktop Chrome. Found while implementing: the native bit-exact fingerprint holds only in release builds (debug gives `38221d43a49b679b` for `curl_orbit`), so `tests/native.rs` pins it under `not(debug_assertions)` only. Still Draft: owner acceptance pending.
+- 2026-12-03: Accepted, with R-0026; open questions settled.

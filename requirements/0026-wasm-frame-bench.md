@@ -1,6 +1,6 @@
 # R-0026 — Frame time in a browser («arnés wasm de tiempo por cuadro»)
 
-- **Status:** Draft
+- **Status:** Accepted (implemented; QA sign-off pending)
 - **Milestone:** M4 (throughput: measuring it, on the target a creator's tool will run on)
 - **Owner:** Gustavo Delgadillo (westerngazoo)
 - **Created:** 2026-12-03
@@ -102,17 +102,17 @@ direction.
 
 ## 5. Open questions
 
-- **OQ-1. A second garust pin.** A crate outside the workspace cannot inherit
+- ~~**OQ-1. A second garust pin.**~~ Settled 2026-12-03 as recommended. A crate outside the workspace cannot inherit
   `[workspace.dependencies]`, and the examples use `garust` directly, so the harness
   declares garust by git rev itself (same rev) and has its own `Cargo.lock`. R-0024's test
   walks only the root and `crates/*`, so it does not see it; the rev can drift on a bump.
   *Recommendation:* accept, with a comment at the declaration and a line in the README's
   bump note; guarding it with a test is possible but touches `crates/`, which this
   requirement leaves alone.
-- **OQ-2. Milestone.** M4 is the nearest fit (throughput); the owner may prefer MC.
-- **OQ-3. Pacing of the sustained mode.** Back to back (worst case for heat) or paced at
+- ~~**OQ-2. Milestone.**~~ Settled 2026-12-03: M4. M4 is the nearest fit (throughput).
+- ~~**OQ-3. Pacing of the sustained mode.**~~ Settled 2026-12-03: back to back. Back to back (worst case for heat) or paced at
   30 fps (what a drag really does)? *Recommendation:* back to back, the pessimistic bound;
-  paced mode is easy to add if it is wanted.
+  paced mode is easy to add if it is wanted (a later change, not this one).
 
 ## 6. Decision log
 
@@ -120,8 +120,10 @@ direction.
 |------|----------|-----------|
 | 2026-12-03 | A requirement and spec are written for this tool (owner: «sí a las tres») | CLAUDE.md §1.1: nothing is implemented without them; R-0022's bench had the same |
 | 2026-12-03 | Serve with `python3 -m http.server`; CI is not touched | Owner: no new scripts; changing CI needs his OK and he declined it |
+| 2026-12-03 | **R-0026 accepted** with OQ-1 (the harness repeats garust's rev, with a comment and a README bump note), OQ-2 (M4) and OQ-3 (sustained mode back to back) as recommended | Owner: «acepto R-0026 y las tres OQ como están» |
 
 ## Changelog
 
 - 2026-12-03: created (Draft).
 - 2026-12-03: AC3 (release profile), AC4 (cold pass, steady warm-up), AC5 (two fingerprints) and AC6 (validity, per-phase buckets) sharpened after the architect's review of SPEC-0026.
+- 2026-12-03: Accepted by the owner; OQ-1, OQ-2 and OQ-3 settled as recommended.
