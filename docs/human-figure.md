@@ -85,8 +85,8 @@ of stage 3 over a scaled base can therefore exceed 2×. `Base::del_cuerpo()`,
 **Where the wrist falls.** Stage 2 sets the elbow-to-**grip** length; the wrist keeps the asset's
 share of it (elbow→wrist 0.2699 m of elbow→grip 0.3828 m at rest, 70.5 %).
 `Ajuste::codo_muneca(lado)` is the fitted elbow-to-wrist length: a model with its own forearm
-length states the wrist's offset from it, `|codo_muneca − forearm|` (for a 1.75 m body measured
-by Winter's fractions, about 8 mm).
+length states the wrist's offset from it, `|codo_muneca − forearm|` (for a 1.75 m body with stage
+2 set to Winter's elbow-to-grip, forearm plus wrist-to-grip, about 8 mm).
 
 ## 4. The poses (`Postura`)
 
@@ -107,8 +107,8 @@ zero, or a grip within 1 mm of its shoulder is an `ErrorPose`.
 
 **One working arm: `Sagital::con_un_brazo(lado, brazo, flexion)`** (R-0025). It re-poses the arm
 on side `lado` by two angles, radians, forward positive: the upper arm `brazo` from hanging and the
-forearm `flexion` further, `(sin a, −cos a)` in the (forward, up) plane, the forearm at
-`a + flexion`, the convention of fitAI's served arm (its degrees convert with `to_radians` and
+forearm `flexion` further: the upper arm along `(sin brazo, −cos brazo)` in the (forward, up)
+plane, the forearm along `(sin(brazo + flexion), −cos(brazo + flexion))`, the convention of fitAI's served arm (its degrees convert with `to_radians` and
 nothing else). Exactly:
 
 - the shoulder is where the trunk carries it (unchanged);
@@ -124,8 +124,8 @@ nothing else). Exactly:
 The other arm keeps what `PoseSagital::brazos` gave it: `Rectos { hacia: (0.0, -1.0) }` hangs it.
 `Sagital::new` validates `brazos` for both arms, the one replaced too. The pose names `lado` its
 working side: that hand is drawn closed and the other open, and a lit limb group lights on that
-side only, **legs included** (a lit `Cuadriceps` lights that side's thigh). A non-finite angle,
-or a `brazo + flexion` that overflows, is `ErrorPose::NoFinito` naming the angle; any other angle
+side only, **legs included** (a lit `Cuadriceps` lights that side's thigh). A non-finite angle is
+`ErrorPose::NoFinito` naming it, and a `brazo + flexion` that overflows is too, naming `flexion`; any other angle
 draws, its anatomical range being the caller's. Called again, the last call's side works and an
 arm a call posed keeps that call's angles. The shoulder does not move, nothing leaves the plane,
 and nothing checks the forearm against the trunk or the thigh.
