@@ -1,11 +1,11 @@
 # R-0025 — The one-arm sagittal pose («un brazo»)
 
-- **Status:** Draft
+- **Status:** Accepted
 - **Milestone:** MC (the creator pipeline)
 - **Owner:** Gustavo Delgadillo (westerngazoo)
 - **Created:** 2026-12-03
 - **Depends on:** R-0023 (the human figure: `Sagital`, the fit, `Postura::lado`)
-- **Realized by:** <spec ids — filled when specs exist>
+- **Realized by:** SPEC-0025
 - **QA:** `qa` agent run scoped to this requirement
 
 ## 1. Statement
@@ -52,23 +52,23 @@ Angles are radians, as everywhere in motoreel (fitAI's degrees are converted by 
 - **AC2. The working arm by its two angles.** Given the side, the upper arm's angle `a` from
   hanging and the elbow's flexion `φ`: the shoulder is where the trunk carries it (as today);
   the drawn elbow is `shoulder + brazo · (sin a, −cos a)` to 1e-9 m, `brazo` the fit's upper
-  arm; the forearm's axis points along `(sin(a + φ), −cos(a + φ))` to 1e-9 rad; the whole arm
-  stays in its shoulder's sagittal plane (its x to 1e-9 m).
+  arm; the forearm's axis points along `(sin(a + φ), −cos(a + φ))` to 1e-9 rad; the shoulder's,
+  elbow's and wrist's joints share one x to 1e-9 m (the arm's sagittal plane; the grip keeps the
+  asset's small offset from the forearm's axis).
 - **AC3. On fitAI's points.** With `TramosBrazo::brazo` set to the served `upper_arm` length and
   the trunk placed so the drawn shoulder is the served shoulder, the drawn elbow is the served
   elbow to 1e-6 m over a whole served sweep (a curl and a pushdown, synthetic frames built with
   fitAI's formulas, not fitAI's code).
-- **AC4. The wrist.** *Depends on OQ-2.* Under (b): the drawn wrist lies on the served
-  elbow→wrist ray, and its distance from the served wrist is
-  `|fitted elbow→wrist − served forearm|`, constant over the sweep; the crate exposes the fitted
-  elbow→wrist length so a caller can state it. Under (a): the drawn wrist is the served wrist to
-  1e-6 m and the grip on its line.
+- **AC4. The wrist** (OQ-2 (b)). The drawn wrist lies on the served elbow→wrist ray (its
+  direction to 1e-9 rad), and its distance from the served wrist is
+  `|fitted elbow→wrist − served forearm|` to 1e-9 m, the same in every frame of the sweep. The
+  crate exposes the fitted elbow→wrist length, so a caller can state the offset.
 - **AC5. The other arm.** It is posed exactly as `Sagital::new` poses it from the pose's
   `brazos` (`Rectos { hacia: (0.0, -1.0) }` hangs it), unchanged by the working arm.
 - **AC6. The working side lights alone.** `lado()` is the working side: with a group lit
   (e.g. `Biceps`), its part on the working side takes the level and the other side's does not.
-- **AC7. The hands.** The working hand is drawn closed (it holds the load); the other as OQ-4
-  settles.
+- **AC7. The hands.** The working hand is drawn closed (it holds the load); the other open
+  (OQ-4 (a)).
 - **AC8. Refusals.** A non-finite angle is `ErrorPose::NoFinito` naming it. Any finite angle
   draws: anatomical range is the caller's (fitAI's sweeps are within it).
 - **AC9. Deterministic.** The same inputs give the same bytes: two renders and four threads of a
@@ -89,11 +89,11 @@ Angles are radians, as everywhere in motoreel (fitAI's degrees are converted by 
 
 ## 5. Open questions
 
-- **OQ-1. Input: angles or points.** (a) **Recommended:** the two angles, as fitAI serves them.
+- ~~**OQ-1. Input: angles or points.**~~ Settled 2026-12-03: (a). (a) **Recommended:** the two angles, as fitAI serves them.
   They cannot disagree with the fit's lengths, so the pose is always well defined; the points
   follow (AC3). (b) The elbow and wrist points: a caller-side length mismatch then has to be an
   error or be resolved silently.
-- **OQ-2. The wrist's exactness** (§2's conflict). (a) Stage 2 gains an optional third length
+- ~~**OQ-2. The wrist's exactness**~~ Settled 2026-12-03: (b). (§2's conflict.) (a) Stage 2 gains an optional third length
   per side, the hand's (wrist to grip), so elbow→wrist is set by the caller: wrist and grip both
   exact; a change to the fit, byte-identical when the length is absent. (b) **Recommended:**
   the elbow exact, the wrist on the right ray, its constant offset exposed (AC4 (b)); fitAI's 69-k
@@ -102,19 +102,20 @@ Angles are radians, as everywhere in motoreel (fitAI's degrees are converted by 
   are table-derived (`TableDerivedLengths`), so a 1e-6 m wrist would be precision the data does
   not have. This changes fitAI SPEC-0069's 69-k criterion, so it is the owner's call for both
   repositories.
-- **OQ-3. The API's shape.** Constraint AC1 rules out a new `Brazos` variant (rotorf-sico
+- ~~**OQ-3. The API's shape.**~~ Settled 2026-12-03: as recommended. Constraint AC1 rules out a new `Brazos` variant (rotorf-sico
   matches `Brazos` exhaustively) and a new `PoseSagital` field (it is built by literal).
   **Recommended:** a method on `Sagital` that re-poses one arm, `Sagital::new(q, ajuste)?
   .con_un_brazo(lado, a, φ)`, in the style of `con_pelvis_encima`. The spec settles the names.
-- **OQ-4. The idle hand.** (a) **Recommended:** open (it holds nothing). (b) Closed, as every
+- ~~**OQ-4. The idle hand.**~~ Settled 2026-12-03: (a). (a) **Recommended:** open (it holds nothing). (b) Closed, as every
   `Sagital` hand is today.
 
 ## 6. Decision log
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
-| | | |
+| 2026-12-03 | **Accepted, with every recommendation**: OQ-1 the two angles; OQ-2 (b) the elbow exact, the wrist on its ray with a stated constant offset (fitAI SPEC-0069's 69-k wrist test changes accordingly, in fitAI); OQ-3 a non-breaking method on `Sagital`; OQ-4 the idle hand open | The owner: «acepto las recomendaciones 1 2 3 4» |
 
 ## Changelog
 
 - 2026-12-03: drafted, at fitAI's request (SPEC-0069 slice 69-0b, S-OQ-2).
+- 2026-12-03: accepted with OQ-1 to OQ-4 as recommended; AC4 and AC7 resolved.
