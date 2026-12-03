@@ -180,10 +180,10 @@ fn brazo_de(lado: Lado) -> [String; 3] {
 }
 
 /// A one-arm pose on `ajuste` from `q`.
-fn un_brazo(q: &PoseSagital, ajuste: Ajuste, lado: Lado, brazo: f64, codo: f64) -> Sagital {
+fn un_brazo(q: &PoseSagital, ajuste: Ajuste, lado: Lado, brazo: f64, flexion: f64) -> Sagital {
     Sagital::new(q, ajuste)
         .expect("a valid pose")
-        .con_un_brazo(lado, brazo, codo)
+        .con_un_brazo(lado, brazo, flexion)
         .expect("finite angles draw")
 }
 
@@ -758,24 +758,40 @@ mod ac8 {
                 );
                 assert_eq!(
                     pose().con_un_brazo(lado, 0.5, malo).err(),
-                    Some(ErrorPose::NoFinito { campo: "codo" }),
-                    "{lado:?} codo {malo}"
+                    Some(ErrorPose::NoFinito { campo: "flexion" }),
+                    "{lado:?} flexion {malo}"
                 );
                 // both bad: refused, naming one of them (the spec does not order them)
                 assert!(
                     matches!(
                         pose().con_un_brazo(lado, malo, malo).err(),
                         Some(ErrorPose::NoFinito {
-                            campo: "brazo" | "codo"
+                            campo: "brazo" | "flexion"
                         })
                     ),
                     "{lado:?} both {malo}"
                 );
             }
         }
-        assert!(ErrorPose::NoFinito { campo: "codo" }
+        assert!(ErrorPose::NoFinito { campo: "flexion" }
             .to_string()
-            .contains("codo"));
+            .contains("flexion"));
+    }
+
+    /// Two finite angles whose sum is not (the forearm's angle overflows): refused, naming the
+    /// flexion, since the forearm's direction is what cannot be drawn (R-0025 AC8, owner
+    /// 2026-12-03).
+    #[test]
+    fn an_overflowing_forearm_angle_is_refused() {
+        for lado in LADOS {
+            for (brazo, flexion) in [(f64::MAX, f64::MAX), (-f64::MAX, -f64::MAX)] {
+                assert_eq!(
+                    pose().con_un_brazo(lado, brazo, flexion).err(),
+                    Some(ErrorPose::NoFinito { campo: "flexion" }),
+                    "{lado:?} ({brazo}, {flexion})"
+                );
+            }
+        }
     }
 
     /// Any finite angle draws, far outside the anatomical range too: the pose is built, its arm
