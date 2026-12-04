@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" fill="none">
+  <polygon points="111.84,32.40 103.20,23.60 95.64,31.52 72.96,35.92 49.20,9.52 44.88,35.92 27.60,41.20 10.32,51.76 29.76,54.40 51.36,55.28 66.48,60.56 60.00,64.08 77.28,54.40 92.40,45.60 101.04,37.68" fill="#15100f" stroke="#e0322a" stroke-width="1.6" stroke-linejoin="round"></polygon>
+  <g stroke="#e0322a" stroke-width="0.9" opacity="0.55">
+  <line x1="111.84" y1="32.40" x2="72.96" y2="35.92"></line>
+  <line x1="72.96" y1="35.92" x2="77.28" y2="54.40"></line>
+  <line x1="72.96" y1="35.92" x2="44.88" y2="35.92"></line>
+  <line x1="44.88" y1="35.92" x2="51.36" y2="55.28"></line>
+  <line x1="51.36" y1="55.28" x2="77.28" y2="54.40"></line>
+  <line x1="77.28" y1="54.40" x2="101.04" y2="37.68"></line>
+  <line x1="27.60" y1="41.20" x2="51.36" y2="55.28"></line>
+  <line x1="72.96" y1="35.92" x2="92.40" y2="45.60"></line>
+  </g>
+  <g fill="#ff4a40">
+  <circle cx="111.84" cy="32.40" r="1.5"></circle>
+  <circle cx="103.20" cy="23.60" r="1.5"></circle>
+  <circle cx="95.64" cy="31.52" r="1.5"></circle>
+  <circle cx="72.96" cy="35.92" r="1.5"></circle>
+  <circle cx="49.20" cy="9.52" r="1.5"></circle>
+  <circle cx="44.88" cy="35.92" r="1.5"></circle>
+  <circle cx="27.60" cy="41.20" r="1.5"></circle>
+  <circle cx="10.32" cy="51.76" r="1.5"></circle>
+  <circle cx="29.76" cy="54.40" r="1.5"></circle>
+  <circle cx="51.36" cy="55.28" r="1.5"></circle>
+  <circle cx="66.48" cy="60.56" r="1.5"></circle>
+  <circle cx="60.00" cy="64.08" r="1.5"></circle>
+  <circle cx="77.28" cy="54.40" r="1.5"></circle>
+  <circle cx="92.40" cy="45.60" r="1.5"></circle>
+  <circle cx="101.04" cy="37.68" r="1.5"></circle>
+  </g>
+</svg>
