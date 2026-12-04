@@ -9,6 +9,9 @@
 //! the elbow down and back. A joint turns; nothing bends.
 //!
 //! A model point (forward, up) is the world's (z, y).
+//!
+//! [`Sagital::con_un_brazo`] re-poses one arm by two angles and names it the working side: the
+//! curl, the pushdown (R-0025, SPEC-0025).
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -57,6 +60,10 @@ pub struct Sagital {
     motores: BTreeMap<String, Motor3>,
     ajuste: Ajuste,
     pelvis_encima: bool,
+    /// The trunk's motor, which carries the shoulders (`con_un_brazo` re-poses an arm from it).
+    tronco: Motor3,
+    /// The working side, once `con_un_brazo` names one.
+    lado: Option<Lado>,
 }
 
 fn aplica(m: &Motor3, p: V3) -> V3 {
@@ -123,6 +130,36 @@ fn lejos(a: P2, b: P2) -> f64 {
     (a.0 - b.0).hypot(a.1 - b.1)
 }
 
+/// One arm's three motors from its link directions `du` (upper arm) and `df` (forearm), the
+/// shoulder at `hombro` (SPEC-0025 §2.2). The fitted arm hangs vertically (its joints share x and
+/// z), so `lu` and `lw` are true lengths.
+fn pon_brazo(
+    motores: &mut BTreeMap<String, Motor3>,
+    a: &Ajuste,
+    lado: Lado,
+    hombro: V3,
+    du: V3,
+    df: V3,
+) {
+    let l = lado.sufijo();
+    let j = |seg: &str| a.junta_requerida(&format!("{seg}_{l}"));
+    let (hr, er, wr) = (j("upper_arm"), j("forearm"), j("hand"));
+    let (lu, lw) = (hr[1] - er[1], a.codo_muneca(lado));
+    let codo = [
+        hombro[0] + lu * du[0],
+        hombro[1] + lu * du[1],
+        hombro[2] + lu * du[2],
+    ];
+    let muneca = [
+        codo[0] + lw * df[0],
+        codo[1] + lw * df[1],
+        codo[2] + lw * df[2],
+    ];
+    motores.insert(format!("upper_arm_{l}"), motor(hr, hombro, &hacia(du)));
+    motores.insert(format!("forearm_{l}"), motor(er, codo, &hacia(df)));
+    motores.insert(format!("hand_{l}"), motor(wr, muneca, &hacia(df)));
+}
+
 /// The pose's numbers finite, its joints apart, its straight arms with a direction.
 fn valida(q: &PoseSagital) -> Result<(), ErrorPose> {
     let mut campos = vec![
@@ -174,11 +211,7 @@ impl Sagital {
     pub fn new(q: &PoseSagital, ajuste: Ajuste) -> Result<Sagital, ErrorPose> {
         valida(q)?;
         let a = ajuste;
-        // every joint read here is one `Cuerpo::parse` requires
-        let j = |seg: &str| {
-            a.junta(seg)
-                .unwrap_or_else(|| panic!("`Cuerpo::parse` requires `{seg}`"))
-        };
+        let j = |seg: &str| a.junta_requerida(seg);
         let m = a.largos();
         let (femur, tibia, torso, alto) = (m.muslo(), m.espinilla(), m.tronco(), m.tobillo());
         let mut motores = BTreeMap::new();
@@ -202,7 +235,8 @@ impl Sagital {
         for seg in ["neck", "head"] {
             motores.insert(seg.to_string(), cabeza);
         }
-        for (l, s) in [("l", 1.0), ("r", -1.0)] {
+        for (lado, s) in [(Lado::Izquierdo, 1.0), (Lado::Derecho, -1.0)] {
+            let l = lado.sufijo();
             let j = |seg: &str| j(&format!("{seg}_{l}"));
             // the leg: each segment's rest line (down, as fitted) to the model's
             let (cr, rr, tr) = (j("thigh"), j("shin"), j("foot"));
@@ -224,9 +258,9 @@ impl Sagital {
                 motor([tr[0], alto, tr[2]], en(tr[0], q.tobillo), &gira_x(-q.pie)),
             );
             // the arm: from the shoulder the trunk carries
-            let (hr, er, wr, gr) = (j("upper_arm"), j("forearm"), j("hand"), j("grip"));
+            let (hr, er, gr) = (j("upper_arm"), j("forearm"), j("grip"));
             let hombro = aplica(&tronco, hr);
-            let (lu, lf, lw) = (hr[1] - er[1], er[1] - gr[1], er[1] - wr[1]);
+            let (lu, lf) = (hr[1] - er[1], er[1] - gr[1]);
             let (du, df) = match q.brazos {
                 Brazos::Rectos { hacia: d } => {
                     let d = unidad([0.0, d.1, d.0]);
@@ -274,25 +308,58 @@ impl Sagital {
                     )
                 }
             };
-            let codo = [
-                hombro[0] + lu * du[0],
-                hombro[1] + lu * du[1],
-                hombro[2] + lu * du[2],
-            ];
-            let muneca = [
-                codo[0] + lw * df[0],
-                codo[1] + lw * df[1],
-                codo[2] + lw * df[2],
-            ];
-            motores.insert(format!("upper_arm_{l}"), motor(hr, hombro, &hacia(du)));
-            motores.insert(format!("forearm_{l}"), motor(er, codo, &hacia(df)));
-            motores.insert(format!("hand_{l}"), motor(wr, muneca, &hacia(df)));
+            pon_brazo(&mut motores, &a, lado, hombro, du, df);
         }
         Ok(Sagital {
             motores,
             ajuste: a,
             pelvis_encima: false,
+            tronco,
+            lado: None,
         })
+    }
+
+    /// The same pose with the arm on side `lado` working: the upper arm `brazo` rad from hanging,
+    /// the forearm `flexion` rad further, both forward positive, in the arm's own sagittal plane
+    /// (its shoulder's, elbow's and wrist's joints share the shoulder's x). The other arm keeps
+    /// what [`PoseSagital::brazos`] gave it (`Rectos { hacia: (0.0, -1.0) }` hangs it). The pose
+    /// then names `lado` as its working side: that hand is drawn closed and the other open, and
+    /// a lit limb group (an arm's or a leg's) lights on that side only.
+    ///
+    /// The drawn elbow is `shoulder + brazo_ajustado · (sin brazo, −cos brazo)` and the wrist lies
+    /// on the forearm's line at [`Ajuste::codo_muneca`] from it (R-0025 AC2–AC4).
+    ///
+    /// Called again, the last call's side is the working one; an arm a call posed keeps that
+    /// call's angles (SPEC-0025 §2.3).
+    ///
+    /// # Errors
+    /// [`ErrorPose::NoFinito`] naming `brazo` or `flexion` when it is NaN or infinite, or naming
+    /// `flexion` when `brazo + flexion` (the forearm's angle) overflows. Any other angle draws.
+    pub fn con_un_brazo(
+        mut self,
+        lado: Lado,
+        brazo: f64,
+        flexion: f64,
+    ) -> Result<Sagital, ErrorPose> {
+        let antebrazo = brazo + flexion;
+        for (campo, v) in [
+            ("brazo", brazo),
+            ("flexion", flexion),
+            ("flexion", antebrazo),
+        ] {
+            if !v.is_finite() {
+                return Err(ErrorPose::NoFinito { campo });
+            }
+        }
+        let hr = self
+            .ajuste
+            .junta_requerida(&format!("upper_arm_{}", lado.sufijo()));
+        let hombro = aplica(&self.tronco, hr);
+        let du = [0.0, -brazo.cos(), brazo.sin()];
+        let df = [0.0, -antebrazo.cos(), antebrazo.sin()];
+        pon_brazo(&mut self.motores, &self.ajuste, lado, hombro, du, df);
+        self.lado = Some(lado);
+        Ok(self)
     }
 
     /// Where a point `p` of segment `seg`, as [`Postura::al_mundo`] gives it, is in this pose.
@@ -320,10 +387,7 @@ impl Sagital {
     #[must_use]
     pub fn agarre(&self, lado: Lado) -> [f64; 3] {
         let l = lado.sufijo();
-        let g = self
-            .ajuste
-            .junta(&format!("grip_{l}"))
-            .unwrap_or_else(|| panic!("`Cuerpo::parse` requires `grip_{l}`"));
+        let g = self.ajuste.junta_requerida(&format!("grip_{l}"));
         self.posado(&format!("hand_{l}"), g)
     }
 }
@@ -342,12 +406,16 @@ impl Postura for Sagital {
         self.ajuste.al_mundo(seg, p)
     }
 
-    fn puno(&self, _seg: &str) -> bool {
-        true
+    /// Every hand closed, or with a working side, only its own (`seg` ends in `_` + its suffix).
+    fn puno(&self, seg: &str) -> bool {
+        self.lado.is_none_or(|l| {
+            seg.strip_suffix(l.sufijo())
+                .is_some_and(|s| s.ends_with('_'))
+        })
     }
 
     fn lado(&self) -> Option<Lado> {
-        None
+        self.lado
     }
 
     fn pelvis_encima(&self) -> bool {
