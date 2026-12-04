@@ -27,6 +27,8 @@ tools/wasm-bench/
   .gitignore        /target
   src/lib.rs        the module list (as benches/orbit.rs) + the exports (§2.3)
   index.html        the page (markup and style)
+  assets/           goose-mark.svg, the owner's mark in the page header (a verbatim copy,
+                    served from the same directory: the page makes no external request)
   bench.js          loads the wasm, times, aggregates, exports JSON
   README.md         build, serve, phone, protocol
 ```
@@ -200,3 +202,4 @@ Maps to R-0026 AC1–AC10.
 
 - 2026-12-03: created (Draft).
 - 2026-12-03: revised after the architect's review (i32/u64 exports, structural fingerprint, copied release profile, steady warm-up, cold pass, validity of the sustained run); implemented; acceptance list checked on desktop Chrome. Found while implementing: the native bit-exact fingerprint holds only in release builds (debug gives `38221d43a49b679b` for `curl_orbit`), so `tests/native.rs` pins it under `not(debug_assertions)` only. Still Draft: owner acceptance pending.
+- 2026-12-04: the page header carries the owner's Goosethropic goose mark (`assets/goose-mark.svg`), a verbatim copy, referenced by a relative path (owner decision, relayed). Layout checked at 375 px, light and dark; the dark fill of the mark blends into the dark background and the red strokes carry the shape. The mark is the owner's brand, not under the repository's license (see the harness README).
