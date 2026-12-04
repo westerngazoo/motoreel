@@ -11,6 +11,12 @@ a frame).
 This crate is not in the repository's workspace on purpose: the graph of `motoreel` stays
 garust-only. Run its commands from this directory.
 
+## Licence of the mark
+
+`assets/goose-mark.svg` (the header logo) is the Goosethropic mark, a verbatim copy, and is a
+brand of its owner: it is **not** covered by this repository's `MIT OR Apache-2.0`
+licence, unless the owner says otherwise.
+
 ## Build
 
 ```bash
