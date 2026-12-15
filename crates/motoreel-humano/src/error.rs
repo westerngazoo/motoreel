@@ -73,6 +73,9 @@ pub enum ErrorPose {
     Coinciden { de: &'static str, a: &'static str },
     /// `Brazos::Rectos` with a zero direction.
     SinDireccion,
+    /// `Brazos::AgarreCodoBajo` with no elbow under the grip that joins the upper arm and the
+    /// forearm at their lengths (the grip too far ahead, too near or too far).
+    SinCodoBajo,
     /// A turn names a segment the rig does not have.
     Segmento { segmento: String },
     /// A turn names a segment twice.
@@ -91,6 +94,9 @@ impl fmt::Display for ErrorPose {
                 write!(f, "`{de}` and `{a}` are less than 1 mm apart")
             }
             ErrorPose::SinDireccion => write!(f, "straight arms need a direction that is not zero"),
+            ErrorPose::SinCodoBajo => {
+                write!(f, "no elbow under the grip joins the arm's two lengths")
+            }
             ErrorPose::Segmento { segmento } => write!(f, "the rig has no segment `{segmento}`"),
             ErrorPose::Repetido { segmento } => write!(f, "segment `{segmento}` is turned twice"),
             ErrorPose::SinPartes { segmento } => {
