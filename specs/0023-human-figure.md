@@ -173,12 +173,17 @@ ankle 1 mm or more apart in turn, and `Brazos::Rectos { hacia }` not zero; **aft
 motor and before the arms**, each grip 1 mm or more from its shoulder (the shoulder is computed).
 Errors: `ErrorPose::{NoFinito { campo }, Coinciden { de, a }, SinDireccion, SinCodoBajo}`.
 **`Brazos::AgarreCodoBajo { en, abre }`** (R-0023 AC6, amended 2026-12-15): the hand as
-`Agarre` places it; the elbow at the grip's forward coordinate `z`, where a circle about the
-shoulder (radius `√(lu² − Δz²)`, the upper arm shortened by the forward reach) meets one about the
-grip (the forearm `lf`) in the plane `z` = the grip's; of the two, the one toward out and down
-(the larger `s·x − y`, `s` the side). No such elbow (`Δz ≥ lu`, or the circles apart) is
-`ErrorPose::SinCodoBajo`: no clamping, unlike `Agarre`, because a silent fallback would draw the
-elbow somewhere the caller did not ask for.
+`Agarre` places it (the same 1 mm check from the shoulder, shared); the elbow at the grip's
+forward coordinate `z`, where a circle about the shoulder's foot in the plane `z` = the grip's
+(radius `r = √(lu² − Δz²)`, the upper arm shortened by the forward reach) meets one about the grip
+(the forearm `lf`): `garust::twolink::two_link_joint(foot, grip, r, lf, (s, −1, 0))`, which puts it
+on the side the hint names, the larger `s·x − y` (`s` the side). "Down" is that branch rule, not
+an absolute position. `ErrorPose::SinCodoBajo`, checked before the call because
+`two_link_joint` clamps: `Δz ≥ lu`; the grip on the shoulder's foot in its plane (`d < 1e-9`, e.g.
+`abre = 0` with the grip straight ahead at shoulder height); the circles apart, `d > r + lf` (e.g.
+a grip 1.5 m above the shoulder) or `d < |r − lf|` (tangent, `d = r + lf`, is joined); and a grip
+along the hint, where two elbows tie (`TwoLinkError::HintAlongAxis`). No clamping, unlike
+`Agarre`, because a silent fallback would draw the elbow somewhere the caller did not ask for.
 `articulacion(seg) -> Option<[f64; 3]>`, `agarre(Lado) -> [f64; 3]`, `con_pelvis_encima()`, and
 `posado(seg, p) -> [f64; 3]` (where a fitted point of `seg` is in the pose; revision 5, the tests
 and the docs' shoulder formula use it). `P2 = (f64, f64)` is the plane's (forward, up) point type,
@@ -373,4 +378,5 @@ None.
   default lengths, `ErrorCuerpo::Rig`). Architect: APPROVE. Revision 5 (the chain of `Angulos`,
   `TramosBrazo::de`, `Ajuste`'s getters).
 - 2026-12-02: `Fondo` (`Apaga`, `Sombra`, `SinDato`) and `Carne::neutro` (R-0023 AC7 amended).
-- 2026-12-15: `Brazos::AgarreCodoBajo` and `ErrorPose::SinCodoBajo` (R-0023 AC6 amended).
+- 2026-12-15: `Brazos::AgarreCodoBajo` and `ErrorPose::SinCodoBajo` (R-0023 AC6 amended);
+  after the architect's and qa's review, the elbow by `two_link_joint`, its rejections named.

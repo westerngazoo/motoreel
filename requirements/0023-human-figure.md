@@ -71,8 +71,10 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
   (a), the drawn hip, knee, ankle and shoulder are the given points to 1e-9 m (a test at three
   depths of a squat). The arms reach a grip point by two links, the elbow down and back, or
   (`AgarreCodoBajo`) with **the elbow under the grip seen from the side**: at the grip's forward
-  coordinate (to 1e-9 m), out to its side and down, the upper arm and the forearm at their
-  fitted lengths; a grip no such elbow can join is a typed error.
+  coordinate (to 1e-9 m), out to its side and, of the two elbows that join the links, the one
+  on the larger `s·x − y` side (`s` the side: "down" is this branch rule, not an absolute
+  position), the upper arm and the forearm at their fitted lengths; a grip no such elbow can join
+  is a typed error.
 - **AC7. Drawn by layers.** For a pose and `Capas` (skin whole, opening at `u` or gone; muscle
   opacity; up to three lit groups, each with a level in [0, 1]; bones none, landmarks or x-ray;
   the groups not lit: toward the shadow by a level shared by several figures, or, when a scale
