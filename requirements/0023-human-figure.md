@@ -69,7 +69,10 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
   the ankle, the trunk's lean, the head's lean, the foot's pitch and where the hands go (a
   grip point or a direction), and (b) **by joint angles** per segment about its joint. For
   (a), the drawn hip, knee, ankle and shoulder are the given points to 1e-9 m (a test at three
-  depths of a squat). The arms reach a grip point by two links, the elbow down and back.
+  depths of a squat). The arms reach a grip point by two links, the elbow down and back, or
+  (`AgarreCodoBajo`) with **the elbow under the grip seen from the side**: at the grip's forward
+  coordinate (to 1e-9 m), out to its side and down, the upper arm and the forearm at their
+  fitted lengths; a grip no such elbow can join is a typed error.
 - **AC7. Drawn by layers.** For a pose and `Capas` (skin whole, opening at `u` or gone; muscle
   opacity; up to three lit groups, each with a level in [0, 1]; bones none, landmarks or x-ray;
   the groups not lit: toward the shadow by a level shared by several figures, or, when a scale
@@ -126,6 +129,7 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
 | 2026-12-01 | **The upper arm and the forearm fitted apart**, as an optional third stage of the fit (AC5 amended to say so) | The owner, on the architect's review of SPEC-0023: the fbf code fits the arm as one; the stage keeps the reels' bytes and lets an app fit each person |
 | 2026-12-01 | **A crate of its own, `motoreel-humano`**, instead of a feature-gated module in `motoreel` (§1, AC1, AC2, AC10 amended) | The owner, on the architect's suggestion: the meshes live in the package, no feature flag, the kernel untouched, dependencies pointing to the core |
 | 2026-12-02 | **AC7: the groups without data, neutral and translucent** (AC7 amended) | The owner («sí, hazlo»), on `designer`'s review of the fbf app teaser: toward the shadow, the groups without data read as the scale's 0, and the press's arm and trunk hid its quadriceps. The prototype at 50 % shown to the owner |
+| 2026-12-15 | **AC6: the elbow under the bar** (`Brazos::AgarreCodoBajo`, additive; `ErrorPose::SinCodoBajo`) | The owner, through the rotorf-sico coordinator: fbf's overhead press models the elbow under the bar (fisico's review), and the drawn figure must match it; `Agarre`'s elbow down and back cannot |
 | 2026-12-01 | **AC4: the head's landmarks ordered by batch**, not by a separating plane (AC4 reworded) | `qa` at sign-off: the asset's skull and jaw touch the neck's muscle (its bytes are pinned by AC1). The neck and the head are already batches after the body (AC7). **Pending the owner's approval on the PR** |
 
 ## Changelog
@@ -134,3 +138,4 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
 - 2026-12-01: AC4 states how the head's landmarks are ordered (by batch), found by `qa` at
   sign-off: the asset's skull and jaw touch the neck's muscle. For the owner's approval on the PR.
 - 2026-12-02: AC7 amended: the groups not lit can carry no data, in a neutral at an opacity.
+- 2026-12-15: AC6 amended: the arms may reach the grip with the elbow under it, seen from the side.
