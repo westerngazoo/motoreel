@@ -6,7 +6,8 @@
 //! drawn hip, knee and ankle are the model's points, and the shoulder is at
 //! `cadera + L·(sin torso, cos torso)` (forward, up), `L = hypot(tronco, dz)`, `dz` the fitted
 //! rest offset of the shoulder's joint ahead of the hip's. The arms reach a grip by two links,
-//! the elbow down and back. A joint turns; nothing bends.
+//! the elbow down and back ([`Brazos::Agarre`]), or with the elbow under the grip seen from the
+//! side ([`Brazos::AgarreCodoBajo`]). A joint turns; nothing bends.
 //!
 //! A model point (forward, up) is the world's (z, y).
 
@@ -14,6 +15,7 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use garust::pga::Point;
+use garust::twolink::{two_link_joint, TwoLinkError};
 use garust::{Motor3, Pga3};
 use motoreel::Track;
 
@@ -128,24 +130,20 @@ fn lejos(a: P2, b: P2) -> f64 {
 }
 
 /// The upper arm's and the forearm's directions from `hombro` to the grip `mano` with the elbow
-/// at the grip's forward coordinate (z): the elbow is where a circle about the shoulder (the
-/// upper arm `lu`, shortened by the forward reach) meets one about the grip (the forearm `lf`)
-/// in the frontal plane; of the two, the one out to side `s` and down. Two-circle intersection,
-/// as `garust::twolink`, in the plane z = the grip's.
+/// at the grip's forward coordinate (z): in the plane z = the grip's, the upper arm reaches
+/// `r = √(lu² − Δz²)` (shortened by the forward reach) from the shoulder's foot in that plane,
+/// and `garust::twolink::two_link_joint` joins it to the forearm `lf` on the side the hint
+/// `(s, −1)` names: of the two elbows, the one with the larger `s·x − y` (out to side `s` and
+/// down). The caller has checked that the grip is 1 mm or more from the shoulder.
+///
+/// # Errors
+/// [`ErrorPose::SinCodoBajo`] when no such elbow exists, checked before the call because
+/// `two_link_joint` clamps instead: `Δz ≥ lu`, the grip on the shoulder's foot (d < 1e-9), or the
+/// circles apart (`d > r + lf` or `d < |r − lf|`; tangent is accepted); and when the hint names
+/// no side (the grip straight along it: two elbows tie).
 fn codo_bajo(hombro: V3, mano: V3, s: f64, lu: f64, lf: f64) -> Result<(V3, V3), ErrorPose> {
-    let v = [
-        mano[0] - hombro[0],
-        mano[1] - hombro[1],
-        mano[2] - hombro[2],
-    ];
-    if (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt() < 1e-3 {
-        return Err(ErrorPose::Coinciden {
-            de: "hombro",
-            a: "agarre",
-        });
-    }
-    let r2 = lu * lu - v[2] * v[2];
-    let d = v[0].hypot(v[1]);
+    let r2 = lu * lu - (mano[2] - hombro[2]).powi(2);
+    let d = (mano[0] - hombro[0]).hypot(mano[1] - hombro[1]);
     if r2 <= 0.0 || d < 1e-9 {
         return Err(ErrorPose::SinCodoBajo);
     }
@@ -153,20 +151,10 @@ fn codo_bajo(hombro: V3, mano: V3, s: f64, lu: f64, lf: f64) -> Result<(V3, V3),
     if d > r + lf || d < (r - lf).abs() {
         return Err(ErrorPose::SinCodoBajo);
     }
-    let along = (r2 - lf * lf + d * d) / (2.0 * d);
-    let fuera = (r2 - along * along).max(0.0).sqrt();
-    let (e, p) = ([v[0] / d, v[1] / d], [-v[1] / d, v[0] / d]);
-    // of the two elbows, the one toward out and down
-    let lado = |k: f64| {
-        let c = [
-            along * e[0] + k * fuera * p[0],
-            along * e[1] + k * fuera * p[1],
-        ];
-        (c, s * c[0] - c[1])
-    };
-    let ((c1, m1), (c2, m2)) = (lado(1.0), lado(-1.0));
-    let c = if m1 >= m2 { c1 } else { c2 };
-    let codo = [hombro[0] + c[0], hombro[1] + c[1], mano[2]];
+    let pie = [hombro[0], hombro[1], mano[2]];
+    let codo = two_link_joint(pie, mano, r, lf, [s, -1.0, 0.0]).map_err(|e| match e {
+        TwoLinkError::HintAlongAxis | TwoLinkError::BadLength => ErrorPose::SinCodoBajo,
+    })?;
     Ok((
         unidad([
             codo[0] - hombro[0],
@@ -282,29 +270,39 @@ impl Sagital {
             let (hr, er, wr, gr) = (j("upper_arm"), j("forearm"), j("hand"), j("grip"));
             let hombro = aplica(&tronco, hr);
             let (lu, lf, lw) = (hr[1] - er[1], er[1] - gr[1], er[1] - wr[1]);
+            // both grips: the hand `abre` out of its shoulder at the bar, 1 mm or more from it
+            let mano = match q.brazos {
+                Brazos::Agarre { en, abre } | Brazos::AgarreCodoBajo { en, abre } => {
+                    let mano = [hombro[0] + s * abre, en.1, en.0];
+                    if (mano[0] - hombro[0])
+                        .hypot(mano[1] - hombro[1])
+                        .hypot(mano[2] - hombro[2])
+                        < 1e-3
+                    {
+                        return Err(ErrorPose::Coinciden {
+                            de: "hombro",
+                            a: "agarre",
+                        });
+                    }
+                    mano
+                }
+                // straight arms reach no grip: unused
+                Brazos::Rectos { .. } => hombro,
+            };
             let (du, df) = match q.brazos {
                 Brazos::Rectos { hacia: d } => {
                     let d = unidad([0.0, d.1, d.0]);
                     (d, d)
                 }
-                Brazos::AgarreCodoBajo { en: barra, abre } => {
-                    codo_bajo(hombro, [hombro[0] + s * abre, barra.1, barra.0], s, lu, lf)?
-                }
-                Brazos::Agarre { en: barra, abre } => {
+                Brazos::AgarreCodoBajo { .. } => codo_bajo(hombro, mano, s, lu, lf)?,
+                Brazos::Agarre { .. } => {
                     // two links to the grip, the elbow toward down and back
-                    let mano = [hombro[0] + s * abre, barra.1, barra.0];
                     let v = [
                         mano[0] - hombro[0],
                         mano[1] - hombro[1],
                         mano[2] - hombro[2],
                     ];
                     let d = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
-                    if d < 1e-3 {
-                        return Err(ErrorPose::Coinciden {
-                            de: "hombro",
-                            a: "agarre",
-                        });
-                    }
                     let d = d.clamp((lu - lf).abs() + 1e-3, lu + lf - 1e-3);
                     let u = unidad(v);
                     let along = (lu * lu - lf * lf + d * d) / (2.0 * d);
@@ -410,5 +408,30 @@ impl Postura for Sagital {
 
     fn pelvis_encima(&self) -> bool {
         self.pelvis_encima
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `codo_bajo`'s exact edges, on numbers a binary fraction holds: the forward reach equal to
+    /// the upper arm is refused (the grip `lf` from the shoulder's foot, so nothing else would
+    /// refuse it), the circles tangent are joined, and a grip along the hint (two
+    /// elbows tie) is refused rather than decided by rounding.
+    #[test]
+    fn codo_bajo_at_its_edges() {
+        let (lu, lf) = (0.25, 0.5);
+        assert_eq!(
+            codo_bajo([0.0; 3], [0.3, 0.4, lu], 1.0, lu, lf),
+            Err(ErrorPose::SinCodoBajo)
+        );
+        let (du, df) =
+            codo_bajo([0.0; 3], [0.0, -(lu + lf), 0.0], 1.0, lu, lf).expect("tangent: joined");
+        assert_eq!((du, df), ([0.0, -1.0, 0.0], [0.0, -1.0, 0.0]));
+        assert_eq!(
+            codo_bajo([0.0; 3], [0.375, -0.375, 0.0], 1.0, lu, lf),
+            Err(ErrorPose::SinCodoBajo)
+        );
     }
 }
