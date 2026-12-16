@@ -161,7 +161,7 @@ fn codo_bajo(hombro: V3, mano: V3, s: f64, lu: f64, lf: f64) -> Result<(V3, V3),
         return Err(ErrorPose::SinCodoBajo);
     }
     let pie = [hombro[0], hombro[1], mano[2]];
-    let codo = junta(pie, mano, r, lf, [s, -1.0, 0.0], ErrorPose::SinCodoBajo)?;
+    let codo = unir(pie, mano, r, lf, [s, -1.0, 0.0], ErrorPose::SinCodoBajo)?;
     Ok(tramos(hombro, codo, mano))
 }
 
@@ -182,15 +182,18 @@ fn codo_hacia(hombro: V3, mano: V3, pista: P2, lu: f64, lf: f64) -> Result<(V3, 
     if d > lu + lf || d < (lu - lf).abs() {
         return Err(ErrorPose::SinCodoHacia);
     }
-    let n = pista.0.hypot(pista.1);
-    let hint = [0.0, pista.1 / n, pista.0 / n];
-    let codo = junta(hombro, mano, lu, lf, hint, ErrorPose::SinCodoHacia)?;
+    // by the larger component first, so a huge direction does not overflow `hypot` to ∞
+    let m = pista.0.abs().max(pista.1.abs());
+    let (x, y) = (pista.0 / m, pista.1 / m);
+    let n = x.hypot(y);
+    let hint = [0.0, y / n, x / n];
+    let codo = unir(hombro, mano, lu, lf, hint, ErrorPose::SinCodoHacia)?;
     Ok(tramos(hombro, codo, mano))
 }
 
 /// `garust::twolink::two_link_joint`, its errors as `error` (the caller's: both mean no such
 /// elbow, as the caller's own checks before the call do).
-fn junta(
+fn unir(
     raiz: V3,
     punta: V3,
     l1: f64,
@@ -503,8 +506,8 @@ mod tests {
 
     /// `codo_hacia`'s exact edges, on numbers a binary fraction holds: the grip at `lu + lf` (the
     /// arm straight) and at `|lu − lf|` (folded flat) are joined, the elbow on the line; a hair
-    /// past either is refused; a tiny direction (1e-13) still names its side (it is normalized
-    /// before garust's absolute tolerance).
+    /// past either is refused; a tiny direction (1e-13) and a huge one (`f64::MAX` in both) still
+    /// name their side (normalized by the larger component, then by its length).
     #[test]
     fn codo_hacia_at_its_edges() {
         let (lu, lf) = (0.25, 0.5);
@@ -520,5 +523,8 @@ mod tests {
         }
         let (du, _) = codo_hacia([0.0; 3], [0.0, -0.5, 0.0], (1e-13, 0.0), lu, lf).expect("a side");
         assert!(du[2] > 0.0, "the elbow forward: {du:?}");
+        let (du, _) =
+            codo_hacia([0.0; 3], [0.0, -0.5, 0.0], (f64::MAX, f64::MAX), lu, lf).expect("a side");
+        assert!(du[2] > 0.0, "a huge direction forward and up: {du:?}");
     }
 }
