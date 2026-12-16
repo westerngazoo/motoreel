@@ -577,8 +577,7 @@ mod ac6 {
     /// (the same forward coordinate, to 1e-9 m), out to its side, below the grip and on the
     /// branch the rule picks (the larger `s·x − y` side of the shoulder-to-grip line in the
     /// grip's plane), the upper arm at its fitted length (0.52 of shoulder to grip, to 1e-9 m),
-    /// and the forearm reaching the grip at its fitted length (0.02 m, as
-    /// `the_arm_reaches_its_grip`).
+    /// and the forearm from the elbow to the given grip at its fitted length (to 1e-9 m).
     #[test]
     fn the_elbow_under_the_bar_sits_under_it() {
         let (_, q, _) = poses_fbf().into_iter().next().expect("a pose");
@@ -636,18 +635,20 @@ mod ac6 {
                     (g[1] - en.1).abs() < 0.02 && (g[2] - en.0).abs() < 0.02,
                     "{en:?} {l}: {g:?}"
                 );
+                let mano = [hombro[0] + x * 0.07, en.1, en.0];
                 assert!(
-                    (largo(g, codo) - lf).abs() < 0.02,
+                    (largo(codo, mano) - lf).abs() < 1e-9,
                     "{en:?} {l}: the forearm {} against {lf}",
-                    largo(g, codo)
+                    largo(codo, mano)
                 );
             }
         }
     }
 
     /// The elbow under the bar is refused where it cannot be: a grip farther ahead than the upper
-    /// arm reaches, a grip farther than both links reach (1.5 m above the shoulder), a grip on
-    /// the shoulder's foot in its plane (straight ahead at shoulder height, `abre` 0), a grip on
+    /// arm reaches, a grip farther than both links reach (1.5 m above the shoulder), a grip inside
+    /// what both links can fold to (straight ahead at shoulder height, `abre` 0: `d < |r − lf|`;
+    /// the `d < 1e-9` guard has its own unit test, `codo_bajo_at_its_edges`), a grip on
     /// its shoulder, a field not finite.
     #[test]
     fn the_elbow_under_the_bar_rejects_what_it_cannot_reach() {

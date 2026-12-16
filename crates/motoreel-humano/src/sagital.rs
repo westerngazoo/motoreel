@@ -38,7 +38,9 @@ pub enum Brazos {
     Rectos { hacia: P2 },
     /// Both hands on a bar at `en`, each `abre` m outside its shoulder, **the elbow under the
     /// bar seen from the side**: at the grip's forward coordinate, the forearm in the frontal
-    /// plane, the elbow out to its side and down (an overhead press).
+    /// plane, the elbow out to its side and, of the two elbows that join the links, the one on
+    /// the larger `s·x − y` side (`s` the side): "down" is that branch rule, not an absolute
+    /// position (an overhead press).
     AgarreCodoBajo { en: P2, abre: f64 },
 }
 
@@ -138,8 +140,9 @@ fn lejos(a: P2, b: P2) -> f64 {
 ///
 /// # Errors
 /// [`ErrorPose::SinCodoBajo`] when no such elbow exists, checked before the call because
-/// `two_link_joint` clamps instead: `Δz ≥ lu`, the grip on the shoulder's foot (d < 1e-9), or the
-/// circles apart (`d > r + lf` or `d < |r − lf|`; tangent is accepted); and when the hint names
+/// `two_link_joint` clamps instead: `Δz ≥ lu`; the grip within 1e-9 of the shoulder's foot, where
+/// the axis has no direction (it matters only when `r ≈ lf`, or `d < |r − lf|` would catch it);
+/// the circles apart (`d > r + lf` or `d < |r − lf|`; tangent is accepted); and when the hint names
 /// no side (the grip straight along it: two elbows tie).
 fn codo_bajo(hombro: V3, mano: V3, s: f64, lu: f64, lf: f64) -> Result<(V3, V3), ErrorPose> {
     let r2 = lu * lu - (mano[2] - hombro[2]).powi(2);
@@ -416,9 +419,11 @@ mod tests {
     use super::*;
 
     /// `codo_bajo`'s exact edges, on numbers a binary fraction holds: the forward reach equal to
-    /// the upper arm is refused (the grip `lf` from the shoulder's foot, so nothing else would
-    /// refuse it), the circles tangent are joined, and a grip along the hint (two
-    /// elbows tie) is refused rather than decided by rounding.
+    /// the upper arm is refused (the grip `lf` from the shoulder's foot, so no circle test would
+    /// refuse it; `two_link_joint`'s `BadLength` would, at r = 0, so the explicit check is
+    /// redundant and kept for clarity), the circles tangent are joined, a grip a hair (1e-10)
+    /// from the shoulder's foot with `r = lf` is refused (only the `d < 1e-9` guard catches it),
+    /// and a grip along the hint (two elbows tie) is refused rather than decided by rounding.
     #[test]
     fn codo_bajo_at_its_edges() {
         let (lu, lf) = (0.25, 0.5);
@@ -431,6 +436,11 @@ mod tests {
         assert_eq!((du, df), ([0.0, -1.0, 0.0], [0.0, -1.0, 0.0]));
         assert_eq!(
             codo_bajo([0.0; 3], [0.375, -0.375, 0.0], 1.0, lu, lf),
+            Err(ErrorPose::SinCodoBajo)
+        );
+        // r = √(0.625² − 0.5²) = 0.375 = lf: |r − lf| is 0, so only the guard refuses
+        assert_eq!(
+            codo_bajo([0.0; 3], [1e-10, 0.0, 0.5], 1.0, 0.625, 0.375),
             Err(ErrorPose::SinCodoBajo)
         );
     }
