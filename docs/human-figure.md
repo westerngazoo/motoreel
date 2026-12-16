@@ -86,7 +86,7 @@ of stage 3 over a scaled base can therefore exceed 2×. `Base::del_cuerpo()`,
 
 **`Sagital`**, from a `PoseSagital`: the hip, the knee and the ankle as (forward, up) points,
 the trunk's, the head's and the foot's angles, and the arms (`Agarre` at a point,
-`AgarreCodoBajo` at a point with the elbow under it, or `Rectos` along a direction). Exactly:
+`AgarreCodoBajo` at a point with the elbow under it, `AgarreHacia` with the elbow toward a direction, or `Rectos` along a direction). Exactly:
 
 - the drawn hip, knee and ankle are the given points, to 1e-9 m;
 - the trunk turns by `torso − atan2(dz, tronco)`, `dz` the fitted rest offset of the shoulder's
@@ -97,12 +97,15 @@ the trunk's, the head's and the foot's angles, and the arms (`Agarre` at a point
   at the grip's forward coordinate, to 1e-9 m, out to its side and, of the two elbows, the one on
   the larger `s·x − y` side (`garust::twolink::two_link_joint` with the hint `(s, −1, 0)`; an
   overhead press seen from the side), which needs an upper arm long enough: with the asset's own
-  split a grip at shoulder height has none, so fit the arm (`TramosBrazo`) to the model's;
+  split a grip at shoulder height has none, so fit the arm (`TramosBrazo`) to the model's; with
+  `AgarreHacia` the elbow is on the side of the shoulder-to-grip line that its `codo` direction
+  names (a row's close: up and back), both links at their lengths to 1e-9 m;
 - the four lengths are the fit's `Medidas`, or, without them, those stages 1–2 give.
 
 A pose that is not finite, has two of its hip, knee and ankle within 1 mm, straight arms along
-zero, a grip within 1 mm of its shoulder, or (`AgarreCodoBajo`) a grip no elbow under it can
-join is an `ErrorPose`.
+zero, a grip within 1 mm of its shoulder, (`AgarreCodoBajo`) a grip no elbow under it can join,
+or (`AgarreHacia`) a grip the two links cannot join or a direction that names no side is an
+`ErrorPose`.
 
 **`Angulos`**, from a rotor per segment (radians, garust's convention; axes the world's at the
 fitted rest pose), applied at the segment's joint relative to its parent, composed root to leaf

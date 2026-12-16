@@ -77,6 +77,10 @@ pub enum ErrorPose {
     /// forearm at their lengths (the grip too far ahead, too near or too far), or with two that
     /// tie (the grip along the branch's hint: `two_link_joint`'s `HintAlongAxis`).
     SinCodoBajo,
+    /// `Brazos::AgarreHacia` with a grip the upper arm and the forearm cannot join at their
+    /// lengths (farther than both, nearer than they fold to), or with a direction that names no
+    /// side of the shoulder-to-grip line (along it, or zero).
+    SinCodoHacia,
     /// A turn names a segment the rig does not have.
     Segmento { segmento: String },
     /// A turn names a segment twice.
@@ -98,6 +102,10 @@ impl fmt::Display for ErrorPose {
             ErrorPose::SinCodoBajo => {
                 write!(f, "no elbow under the grip joins the arm's two lengths")
             }
+            ErrorPose::SinCodoHacia => write!(
+                f,
+                "no elbow toward the given side joins the arm's two lengths to the grip"
+            ),
             ErrorPose::Segmento { segmento } => write!(f, "the rig has no segment `{segmento}`"),
             ErrorPose::Repetido { segmento } => write!(f, "segment `{segmento}` is turned twice"),
             ErrorPose::SinPartes { segmento } => {

@@ -747,7 +747,11 @@ mod ac6 {
                     let n = largo(eje);
                     let pista = [0.0, codo_hacia.1, codo_hacia.0];
                     let k = punto(pista, eje) / (n * n);
-                    let w = [pista[0] - k * eje[0], pista[1] - k * eje[1], pista[2] - k * eje[2]];
+                    let w = [
+                        pista[0] - k * eje[0],
+                        pista[1] - k * eje[1],
+                        pista[2] - k * eje[2],
+                    ];
                     assert!(
                         punto(resta(codo, hombro), w) > 0.0,
                         "{codo_hacia:?} {en:?} {l}: the elbow on the named side"
@@ -775,7 +779,11 @@ mod ac6 {
             .expect("a pose")
             .articulacion("upper_arm_l")
             .expect("a shoulder");
-        for en in [(h[2] + 0.3, h[1] - 0.2), (h[2] + 0.2, h[1] - 0.45), (h[2] + 0.45, h[1])] {
+        for en in [
+            (h[2] + 0.3, h[1] - 0.2),
+            (h[2] + 0.2, h[1] - 0.45),
+            (h[2] + 0.45, h[1]),
+        ] {
             let agarre = PoseSagital {
                 brazos: Brazos::Agarre { en, abre: 0.1 },
                 ..q

@@ -6,8 +6,8 @@
 //! drawn hip, knee and ankle are the model's points, and the shoulder is at
 //! `cadera + L·(sin torso, cos torso)` (forward, up), `L = hypot(tronco, dz)`, `dz` the fitted
 //! rest offset of the shoulder's joint ahead of the hip's. The arms reach a grip by two links,
-//! the elbow down and back ([`Brazos::Agarre`]), or with the elbow under the grip seen from the
-//! side ([`Brazos::AgarreCodoBajo`]). A joint turns; nothing bends.
+//! the elbow down and back ([`Brazos::Agarre`]), with the elbow under the grip seen from the
+//! side ([`Brazos::AgarreCodoBajo`]), or toward a direction ([`Brazos::AgarreHacia`]). A joint turns; nothing bends.
 //!
 //! A model point (forward, up) is the world's (z, y).
 
@@ -42,6 +42,10 @@ pub enum Brazos {
     /// the larger `s·x − y` side (`s` the side): "down" is that branch rule, not an absolute
     /// position (an overhead press).
     AgarreCodoBajo { en: P2, abre: f64 },
+    /// Both hands on a bar at `en`, each `abre` m outside its shoulder, **the elbow on the side
+    /// of the shoulder-to-grip line that `codo` names** (a direction in the plane: forward, up),
+    /// e.g. up and back for a row's close. `codo = (−0.5, −1)` is [`Brazos::Agarre`]'s own rule.
+    AgarreHacia { en: P2, abre: f64, codo: P2 },
 }
 
 /// A pose in the sagittal plane.
@@ -168,6 +172,36 @@ fn codo_bajo(hombro: V3, mano: V3, s: f64, lu: f64, lf: f64) -> Result<(V3, V3),
     ))
 }
 
+/// The upper arm's and the forearm's directions from `hombro` to the grip `mano` with the elbow
+/// on the side of the line between them that `hacia` (forward, up) names: by
+/// `garust::twolink::two_link_joint` with the hint `(0, hacia.1, hacia.0)`. The caller has
+/// checked that the grip is 1 mm or more from the shoulder.
+///
+/// # Errors
+/// [`ErrorPose::SinCodoHacia`] when the links cannot join the grip, checked before the call
+/// because `two_link_joint` clamps instead: farther than `lu + lf` or nearer than `|lu − lf|`
+/// (both edges joined); and when `hacia` names no side (along the line, or zero).
+fn codo_hacia(hombro: V3, mano: V3, hacia: P2, lu: f64, lf: f64) -> Result<(V3, V3), ErrorPose> {
+    let d = (mano[0] - hombro[0])
+        .hypot(mano[1] - hombro[1])
+        .hypot(mano[2] - hombro[2]);
+    if d > lu + lf || d < (lu - lf).abs() {
+        return Err(ErrorPose::SinCodoHacia);
+    }
+    let codo =
+        two_link_joint(hombro, mano, lu, lf, [0.0, hacia.1, hacia.0]).map_err(|e| match e {
+            TwoLinkError::HintAlongAxis | TwoLinkError::BadLength => ErrorPose::SinCodoHacia,
+        })?;
+    Ok((
+        unidad([
+            codo[0] - hombro[0],
+            codo[1] - hombro[1],
+            codo[2] - hombro[2],
+        ]),
+        unidad([mano[0] - codo[0], mano[1] - codo[1], mano[2] - codo[2]]),
+    ))
+}
+
 /// The pose's numbers finite, its joints apart, its straight arms with a direction.
 fn valida(q: &PoseSagital) -> Result<(), ErrorPose> {
     let mut campos = vec![
@@ -185,6 +219,13 @@ fn valida(q: &PoseSagital) -> Result<(), ErrorPose> {
         Brazos::Agarre { en, abre } | Brazos::AgarreCodoBajo { en, abre } => {
             campos.extend([("agarre", en.0), ("agarre", en.1), ("abre", abre)])
         }
+        Brazos::AgarreHacia { en, abre, codo } => campos.extend([
+            ("agarre", en.0),
+            ("agarre", en.1),
+            ("abre", abre),
+            ("codo", codo.0),
+            ("codo", codo.1),
+        ]),
         Brazos::Rectos { hacia } => campos.extend([("hacia", hacia.0), ("hacia", hacia.1)]),
     }
     if let Some((campo, _)) = campos.into_iter().find(|(_, v)| !v.is_finite()) {
@@ -275,7 +316,9 @@ impl Sagital {
             let (lu, lf, lw) = (hr[1] - er[1], er[1] - gr[1], er[1] - wr[1]);
             // both grips: the hand `abre` out of its shoulder at the bar, 1 mm or more from it
             let mano = match q.brazos {
-                Brazos::Agarre { en, abre } | Brazos::AgarreCodoBajo { en, abre } => {
+                Brazos::Agarre { en, abre }
+                | Brazos::AgarreCodoBajo { en, abre }
+                | Brazos::AgarreHacia { en, abre, .. } => {
                     let mano = [hombro[0] + s * abre, en.1, en.0];
                     if (mano[0] - hombro[0])
                         .hypot(mano[1] - hombro[1])
@@ -298,6 +341,7 @@ impl Sagital {
                     (d, d)
                 }
                 Brazos::AgarreCodoBajo { .. } => codo_bajo(hombro, mano, s, lu, lf)?,
+                Brazos::AgarreHacia { codo, .. } => codo_hacia(hombro, mano, codo, lu, lf)?,
                 Brazos::Agarre { .. } => {
                     // two links to the grip, the elbow toward down and back
                     let v = [
