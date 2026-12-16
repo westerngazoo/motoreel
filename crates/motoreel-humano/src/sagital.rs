@@ -444,4 +444,22 @@ mod tests {
             Err(ErrorPose::SinCodoBajo)
         );
     }
+
+    /// `codo_hacia`'s exact edges, on numbers a binary fraction holds: the grip at `lu + lf` (the
+    /// arm straight) and at `|lu − lf|` (folded flat) are joined, the elbow on the line; a hair
+    /// past either is refused.
+    #[test]
+    fn codo_hacia_at_its_edges() {
+        let (lu, lf) = (0.25, 0.5);
+        let recto = codo_hacia([0.0; 3], [0.0, -(lu + lf), 0.0], (-1.0, 0.0), lu, lf);
+        assert_eq!(recto, Ok(([0.0, -1.0, 0.0], [0.0, -1.0, 0.0])));
+        let doblado = codo_hacia([0.0; 3], [0.0, -(lf - lu), 0.0], (-1.0, 0.0), lu, lf);
+        assert_eq!(doblado, Ok(([0.0, 1.0, 0.0], [0.0, -1.0, 0.0])));
+        for d in [lu + lf + 1e-9, lf - lu - 1e-9] {
+            assert_eq!(
+                codo_hacia([0.0; 3], [0.0, -d, 0.0], (-1.0, 0.0), lu, lf),
+                Err(ErrorPose::SinCodoHacia)
+            );
+        }
+    }
 }

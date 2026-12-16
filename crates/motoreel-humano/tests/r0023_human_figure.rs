@@ -695,6 +695,142 @@ mod ac6 {
         }
     }
 
+    /// A standing pose with the arms reaching `en`, each hand `abre` out of its shoulder, the
+    /// elbow toward `codo` (`AgarreHacia`).
+    fn hacia(en: (f64, f64), abre: f64, codo: (f64, f64)) -> PoseSagital {
+        let (_, q, _) = poses_fbf().into_iter().next().expect("a pose");
+        PoseSagital {
+            brazos: Brazos::AgarreHacia { en, abre, codo },
+            ..q
+        }
+    }
+
+    /// The fit's upper arm and forearm to the grip (m), from its rest joints.
+    fn largos(a: &Ajuste) -> (f64, f64) {
+        let j = |s: &str| a.junta(s).expect(s);
+        let (h, e, g) = (j("upper_arm_l"), j("forearm_l"), j("grip_l"));
+        (h[1] - e[1], e[1] - g[1])
+    }
+
+    /// A row's grips, from hanging under the shoulder to closing behind it, with the elbow up and
+    /// back (a row) and down and forward: on both sides the drawn elbow is on the side of the
+    /// shoulder-to-grip line the direction names, the upper arm and the forearm (to the given
+    /// grip) at their fitted lengths, to 1e-9 m.
+    #[test]
+    fn the_elbow_toward_a_direction_sits_on_its_side() {
+        let (_, q, _) = poses_fbf().into_iter().next().expect("a pose");
+        let a = ajuste_fbf();
+        let (lu, lf) = largos(&a);
+        let h = Sagital::new(&q, a)
+            .expect("a pose")
+            .articulacion("upper_arm_l")
+            .expect("a shoulder");
+        let (z, y) = (h[2], h[1]);
+        for codo_hacia in [(-1.0, 0.5), (1.0, -1.0)] {
+            for en in [
+                (z, y - 0.5),
+                (z - 0.1, y - 0.35),
+                (z - 0.2, y - 0.2),
+                (z - 0.25, y - 0.1),
+            ] {
+                let s = Sagital::new(&hacia(en, 0.08, codo_hacia), a).expect("in reach");
+                for (l, x) in [("l", 1.0), ("r", -1.0)] {
+                    let hombro = s
+                        .articulacion(&format!("upper_arm_{l}"))
+                        .expect("a shoulder");
+                    let codo = s.articulacion(&format!("forearm_{l}")).expect("an elbow");
+                    let mano = [hombro[0] + x * 0.08, en.1, en.0];
+                    let resta = |p: [f64; 3], q: [f64; 3]| [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+                    let punto = |p: [f64; 3], q: [f64; 3]| p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+                    let largo = |p: [f64; 3]| punto(p, p).sqrt();
+                    let eje = resta(mano, hombro);
+                    let n = largo(eje);
+                    let pista = [0.0, codo_hacia.1, codo_hacia.0];
+                    let k = punto(pista, eje) / (n * n);
+                    let w = [pista[0] - k * eje[0], pista[1] - k * eje[1], pista[2] - k * eje[2]];
+                    assert!(
+                        punto(resta(codo, hombro), w) > 0.0,
+                        "{codo_hacia:?} {en:?} {l}: the elbow on the named side"
+                    );
+                    assert!(
+                        (largo(resta(codo, hombro)) - lu).abs() < 1e-9,
+                        "{codo_hacia:?} {en:?} {l}: the upper arm"
+                    );
+                    assert!(
+                        (largo(resta(mano, codo)) - lf).abs() < 1e-9,
+                        "{codo_hacia:?} {en:?} {l}: the forearm"
+                    );
+                }
+            }
+        }
+    }
+
+    /// Given `Agarre`'s own hint (down and back), `AgarreHacia` draws `Agarre`'s elbow and hand,
+    /// to 1e-12 m, wherever `Agarre` does not clamp.
+    #[test]
+    fn the_elbow_toward_agarres_hint_is_agarres() {
+        let (_, q, _) = poses_fbf().into_iter().next().expect("a pose");
+        let a = ajuste_fbf();
+        let h = Sagital::new(&q, a)
+            .expect("a pose")
+            .articulacion("upper_arm_l")
+            .expect("a shoulder");
+        for en in [(h[2] + 0.3, h[1] - 0.2), (h[2] + 0.2, h[1] - 0.45), (h[2] + 0.45, h[1])] {
+            let agarre = PoseSagital {
+                brazos: Brazos::Agarre { en, abre: 0.1 },
+                ..q
+            };
+            let (s, t) = (
+                Sagital::new(&agarre, a).expect("in reach"),
+                Sagital::new(&hacia(en, 0.1, (-0.5, -1.0)), a).expect("in reach"),
+            );
+            for seg in ["forearm_l", "forearm_r", "hand_l", "hand_r"] {
+                let (p, r) = (
+                    s.articulacion(seg).expect(seg),
+                    t.articulacion(seg).expect(seg),
+                );
+                assert!(cerca(p, r, 1e-12), "{en:?} {seg}: {p:?} {r:?}");
+            }
+        }
+    }
+
+    /// The elbow toward a direction is refused where it cannot be: a grip farther than both links
+    /// reach, nearer than they fold to, a direction along the shoulder-to-grip line or zero, a
+    /// direction not finite, a grip on its shoulder.
+    #[test]
+    fn the_elbow_toward_a_direction_rejects_what_it_cannot_join() {
+        let (_, q, _) = poses_fbf().into_iter().next().expect("a pose");
+        let a = ajuste_fbf();
+        let h = Sagital::new(&q, a)
+            .expect("a pose")
+            .articulacion("upper_arm_l")
+            .expect("a shoulder");
+        let (z, y) = (h[2], h[1]);
+        for p in [
+            hacia((z, y + 1.5), 0.08, (-1.0, 0.5)),
+            hacia((z + 0.04, y), 0.04, (-1.0, 0.5)),
+            hacia((z, y - 0.5), 0.0, (0.0, -1.0)),
+            hacia((z, y - 0.5), 0.08, (0.0, 0.0)),
+        ] {
+            assert!(
+                matches!(Sagital::new(&p, a), Err(ErrorPose::SinCodoHacia)),
+                "{:?}",
+                p.brazos
+            );
+        }
+        assert!(matches!(
+            Sagital::new(&hacia((z, y - 0.5), 0.08, (f64::NAN, 1.0)), a),
+            Err(ErrorPose::NoFinito { campo: "codo" })
+        ));
+        assert!(matches!(
+            Sagital::new(&hacia((z, y), 0.0, (-1.0, 0.5)), a),
+            Err(ErrorPose::Coinciden {
+                de: "hombro",
+                a: "agarre"
+            })
+        ));
+    }
+
     /// At three depths of a squat the drawn hip, knee and ankle are the pose's points and the
     /// shoulder is where the trunk's line puts it, to 1e-9 m.
     #[test]
