@@ -94,9 +94,10 @@ the trunk's, the head's and the foot's angles, and the arms (`Agarre` at a point
   `L = hypot(tronco, dz)`, to 1e-9 m;
 - the arms reach the grip by two links, the elbow down and back; the grip is within 0.02 m of the
   given point (it is 8 mm and 11.5 mm off the wrist's axis); with `AgarreCodoBajo` the elbow is
-  at the grip's forward coordinate, to 1e-9 m, out to its side and down (an overhead press seen
-  from the side), which needs an upper arm long enough: with the asset's own split a grip at
-  shoulder height has none, so fit the arm (`TramosBrazo`) to the model's;
+  at the grip's forward coordinate, to 1e-9 m, out to its side and, of the two elbows, the one on
+  the larger `s·x − y` side (`garust::twolink::two_link_joint` with the hint `(s, −1, 0)`; an
+  overhead press seen from the side), which needs an upper arm long enough: with the asset's own
+  split a grip at shoulder height has none, so fit the arm (`TramosBrazo`) to the model's;
 - the four lengths are the fit's `Medidas`, or, without them, those stages 1–2 give.
 
 A pose that is not finite, has two of its hip, knee and ankle within 1 mm, straight arms along

@@ -574,12 +574,16 @@ mod ac6 {
 
     /// An overhead press's grips, seen from the side: 12 cm in front of the shoulder at its
     /// height, straight up 26 cm, then over it. On both sides the drawn elbow is under the grip
-    /// (the same forward coordinate, to 1e-9 m), out to its side, the upper arm and the forearm
-    /// at their fitted lengths, and the hand on the grip (0.02 m, as `the_arm_reaches_its_grip`).
+    /// (the same forward coordinate, to 1e-9 m), out to its side, below the grip and on the
+    /// branch the rule picks (the larger `s·x − y` side of the shoulder-to-grip line in the
+    /// grip's plane), the upper arm at its fitted length (0.52 of shoulder to grip, to 1e-9 m),
+    /// and the forearm from the elbow to the given grip at its fitted length (to 1e-9 m).
     #[test]
     fn the_elbow_under_the_bar_sits_under_it() {
         let (_, q, _) = poses_fbf().into_iter().next().expect("a pose");
         let a = ajuste_press();
+        let lu = 0.52 * a.base().hombro_agarre();
+        let lf = a.base().hombro_agarre() - lu;
         let h = Sagital::new(&q, a)
             .expect("a pose")
             .articulacion("upper_arm_l")
@@ -608,17 +612,44 @@ mod ac6 {
                     x * (codo[0] - hombro[0]) > 0.0,
                     "{en:?} {l}: the elbow out to its side"
                 );
+                assert!(codo[1] < en.1, "{en:?} {l}: the elbow below the grip");
+                // the branch: in the grip's plane, on the side of the shoulder-to-grip line the
+                // hint (s, −1) points to
+                let v = [x * 0.07, en.1 - hombro[1]];
+                let n = v[0].hypot(v[1]);
+                let k = (x * v[0] - v[1]) / n;
+                let w = [x - k * v[0] / n, -1.0 - k * v[1] / n];
+                assert!(
+                    (codo[0] - hombro[0]) * w[0] + (codo[1] - hombro[1]) * w[1] > 0.0,
+                    "{en:?} {l}: the elbow on the larger s·x − y side"
+                );
+                let largo =
+                    |p: [f64; 3], q: [f64; 3]| (p[0] - q[0]).hypot(p[1] - q[1]).hypot(p[2] - q[2]);
+                assert!(
+                    (largo(codo, hombro) - lu).abs() < 1e-9,
+                    "{en:?} {l}: the upper arm {} against {lu}",
+                    largo(codo, hombro)
+                );
                 let g = s.agarre(lado);
                 assert!(
                     (g[1] - en.1).abs() < 0.02 && (g[2] - en.0).abs() < 0.02,
                     "{en:?} {l}: {g:?}"
+                );
+                let mano = [hombro[0] + x * 0.07, en.1, en.0];
+                assert!(
+                    (largo(codo, mano) - lf).abs() < 1e-9,
+                    "{en:?} {l}: the forearm {} against {lf}",
+                    largo(codo, mano)
                 );
             }
         }
     }
 
     /// The elbow under the bar is refused where it cannot be: a grip farther ahead than the upper
-    /// arm reaches, a grip on its shoulder, a field not finite.
+    /// arm reaches, a grip farther than both links reach (1.5 m above the shoulder), a grip inside
+    /// what both links can fold to (straight ahead at shoulder height, `abre` 0: `d < |r − lf|`;
+    /// the `d < 1e-9` guard has its own unit test, `codo_bajo_at_its_edges`), a grip on
+    /// its shoulder, a field not finite.
     #[test]
     fn the_elbow_under_the_bar_rejects_what_it_cannot_reach() {
         let (_, q, _) = poses_fbf().into_iter().next().expect("a pose");
@@ -637,6 +668,14 @@ mod ac6 {
             Err(ErrorPose::SinCodoBajo)
         ));
         assert!(matches!(
+            Sagital::new(&codo_bajo((h[2], h[1] + 1.5), 0.07), a),
+            Err(ErrorPose::SinCodoBajo)
+        ));
+        assert!(matches!(
+            Sagital::new(&codo_bajo((h[2] + 0.12, h[1]), 0.0), a),
+            Err(ErrorPose::SinCodoBajo)
+        ));
+        assert!(matches!(
             Sagital::new(&codo_bajo((h[2], h[1]), 0.0), a),
             Err(ErrorPose::Coinciden {
                 de: "hombro",
@@ -648,6 +687,12 @@ mod ac6 {
             Sagital::new(&p, a),
             Err(ErrorPose::NoFinito { campo: "abre" })
         ));
+        for en in [(f64::NAN, h[1]), (h[2] + 0.12, f64::INFINITY)] {
+            assert!(matches!(
+                Sagital::new(&codo_bajo(en, 0.07), a),
+                Err(ErrorPose::NoFinito { campo: "agarre" })
+            ));
+        }
     }
 
     /// At three depths of a squat the drawn hip, knee and ankle are the pose's points and the
