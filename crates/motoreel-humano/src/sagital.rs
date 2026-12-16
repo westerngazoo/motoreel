@@ -7,7 +7,8 @@
 //! `cadera + L·(sin torso, cos torso)` (forward, up), `L = hypot(tronco, dz)`, `dz` the fitted
 //! rest offset of the shoulder's joint ahead of the hip's. The arms reach a grip by two links,
 //! the elbow down and back ([`Brazos::Agarre`]), with the elbow under the grip seen from the
-//! side ([`Brazos::AgarreCodoBajo`]), or toward a direction ([`Brazos::AgarreHacia`]). A joint turns; nothing bends.
+//! side ([`Brazos::AgarreCodoBajo`]), or toward a direction ([`Brazos::AgarreHacia`]). A joint
+//! turns; nothing bends.
 //!
 //! A model point (forward, up) is the world's (z, y).
 
@@ -145,7 +146,8 @@ fn lejos(a: P2, b: P2) -> f64 {
 /// # Errors
 /// [`ErrorPose::SinCodoBajo`] when no such elbow exists, checked before the call because
 /// `two_link_joint` clamps instead: `Δz ≥ lu`; the grip within 1e-9 of the shoulder's foot, where
-/// the axis has no direction (it matters only when `r ≈ lf`, or `d < |r − lf|` would catch it);
+/// the elbow's place along the axis, `a = d/2 + (r² − lf²)/(2d)`, is ill-conditioned (it decides
+/// only when `r ≈ lf`; otherwise `d < |r − lf|` also rejects it);
 /// the circles apart (`d > r + lf` or `d < |r − lf|`; tangent is accepted); and when the hint names
 /// no side (the grip straight along it: two elbows tie).
 fn codo_bajo(hombro: V3, mano: V3, s: f64, lu: f64, lf: f64) -> Result<(V3, V3), ErrorPose> {
@@ -159,50 +161,62 @@ fn codo_bajo(hombro: V3, mano: V3, s: f64, lu: f64, lf: f64) -> Result<(V3, V3),
         return Err(ErrorPose::SinCodoBajo);
     }
     let pie = [hombro[0], hombro[1], mano[2]];
-    let codo = two_link_joint(pie, mano, r, lf, [s, -1.0, 0.0]).map_err(|e| match e {
-        TwoLinkError::HintAlongAxis | TwoLinkError::BadLength => ErrorPose::SinCodoBajo,
-    })?;
-    Ok((
-        unidad([
-            codo[0] - hombro[0],
-            codo[1] - hombro[1],
-            codo[2] - hombro[2],
-        ]),
-        unidad([mano[0] - codo[0], mano[1] - codo[1], mano[2] - codo[2]]),
-    ))
+    let codo = junta(pie, mano, r, lf, [s, -1.0, 0.0], ErrorPose::SinCodoBajo)?;
+    Ok(tramos(hombro, codo, mano))
 }
 
 /// The upper arm's and the forearm's directions from `hombro` to the grip `mano` with the elbow
-/// on the side of the line between them that `hacia` (forward, up) names: by
-/// `garust::twolink::two_link_joint` with the hint `(0, hacia.1, hacia.0)`. The caller has
-/// checked that the grip is 1 mm or more from the shoulder.
+/// on the side of the line between them that `pista` (forward, up) names: by
+/// `garust::twolink::two_link_joint` with the hint `(0, pista.1, pista.0)` normalized, so a tiny
+/// direction is not lost to garust's absolute tolerance. The caller has checked that the grip is
+/// 1 mm or more from the shoulder and that `pista` is not zero ([`valida`]).
 ///
 /// # Errors
 /// [`ErrorPose::SinCodoHacia`] when the links cannot join the grip, checked before the call
 /// because `two_link_joint` clamps instead: farther than `lu + lf` or nearer than `|lu − lf|`
-/// (both edges joined); and when `hacia` names no side (along the line, or zero).
-fn codo_hacia(hombro: V3, mano: V3, hacia: P2, lu: f64, lf: f64) -> Result<(V3, V3), ErrorPose> {
+/// (both edges joined); and when `pista` names no side (along the line).
+fn codo_hacia(hombro: V3, mano: V3, pista: P2, lu: f64, lf: f64) -> Result<(V3, V3), ErrorPose> {
     let d = (mano[0] - hombro[0])
         .hypot(mano[1] - hombro[1])
         .hypot(mano[2] - hombro[2]);
     if d > lu + lf || d < (lu - lf).abs() {
         return Err(ErrorPose::SinCodoHacia);
     }
-    let codo =
-        two_link_joint(hombro, mano, lu, lf, [0.0, hacia.1, hacia.0]).map_err(|e| match e {
-            TwoLinkError::HintAlongAxis | TwoLinkError::BadLength => ErrorPose::SinCodoHacia,
-        })?;
-    Ok((
+    let n = pista.0.hypot(pista.1);
+    let hint = [0.0, pista.1 / n, pista.0 / n];
+    let codo = junta(hombro, mano, lu, lf, hint, ErrorPose::SinCodoHacia)?;
+    Ok(tramos(hombro, codo, mano))
+}
+
+/// `garust::twolink::two_link_joint`, its errors as `error` (the caller's: both mean no such
+/// elbow, as the caller's own checks before the call do).
+fn junta(
+    raiz: V3,
+    punta: V3,
+    l1: f64,
+    l2: f64,
+    hint: V3,
+    error: ErrorPose,
+) -> Result<V3, ErrorPose> {
+    two_link_joint(raiz, punta, l1, l2, hint).map_err(|e| match e {
+        TwoLinkError::HintAlongAxis | TwoLinkError::BadLength => error,
+    })
+}
+
+/// The upper arm's and the forearm's directions: from `hombro` to `codo`, and on to `mano`.
+fn tramos(hombro: V3, codo: V3, mano: V3) -> (V3, V3) {
+    (
         unidad([
             codo[0] - hombro[0],
             codo[1] - hombro[1],
             codo[2] - hombro[2],
         ]),
         unidad([mano[0] - codo[0], mano[1] - codo[1], mano[2] - codo[2]]),
-    ))
+    )
 }
 
-/// The pose's numbers finite, its joints apart, its straight arms with a direction.
+/// The pose's numbers finite, its joints apart, its straight arms and its elbow's direction not
+/// zero.
 fn valida(q: &PoseSagital) -> Result<(), ErrorPose> {
     let mut campos = vec![
         ("cadera", q.cadera.0),
@@ -243,7 +257,9 @@ fn valida(q: &PoseSagital) -> Result<(), ErrorPose> {
             a: "tobillo",
         });
     }
-    if matches!(q.brazos, Brazos::Rectos { hacia } if hacia.0 == 0.0 && hacia.1 == 0.0) {
+    if matches!(q.brazos, Brazos::Rectos { hacia: d } | Brazos::AgarreHacia { codo: d, .. }
+        if d.0 == 0.0 && d.1 == 0.0)
+    {
         return Err(ErrorPose::SinDireccion);
     }
     Ok(())
@@ -255,9 +271,12 @@ impl Sagital {
     /// # Errors
     /// Before any arithmetic: [`ErrorPose::NoFinito`] naming the field, [`ErrorPose::Coinciden`]
     /// for a hip, knee or ankle within 1 mm of the next, [`ErrorPose::SinDireccion`] for straight
-    /// arms along zero. After the trunk: [`ErrorPose::Coinciden`] `{ de: "hombro", a: "agarre" }`
-    /// for a grip within 1 mm of its shoulder; [`ErrorPose::SinCodoBajo`] for
-    /// [`Brazos::AgarreCodoBajo`] when no elbow under the grip joins the arm's two lengths.
+    /// arms along zero or [`Brazos::AgarreHacia`]'s `codo` zero (`NoFinito { campo: "codo" }`
+    /// when it is not finite). After the trunk: [`ErrorPose::Coinciden`]
+    /// `{ de: "hombro", a: "agarre" }` for a grip within 1 mm of its shoulder;
+    /// [`ErrorPose::SinCodoBajo`] for [`Brazos::AgarreCodoBajo`] when no elbow under the grip
+    /// joins the arm's two lengths; [`ErrorPose::SinCodoHacia`] for [`Brazos::AgarreHacia`] when
+    /// the two links cannot join the grip or `codo` names no side of the shoulder-to-grip line.
     pub fn new(q: &PoseSagital, ajuste: Ajuste) -> Result<Sagital, ErrorPose> {
         valida(q)?;
         let a = ajuste;
@@ -367,14 +386,7 @@ impl Sagital {
                         hombro[1] + d * u[1],
                         hombro[2] + d * u[2],
                     ];
-                    (
-                        unidad([
-                            codo[0] - hombro[0],
-                            codo[1] - hombro[1],
-                            codo[2] - hombro[2],
-                        ]),
-                        unidad([mano[0] - codo[0], mano[1] - codo[1], mano[2] - codo[2]]),
-                    )
+                    tramos(hombro, codo, mano)
                 }
             };
             let codo = [
@@ -491,7 +503,8 @@ mod tests {
 
     /// `codo_hacia`'s exact edges, on numbers a binary fraction holds: the grip at `lu + lf` (the
     /// arm straight) and at `|lu − lf|` (folded flat) are joined, the elbow on the line; a hair
-    /// past either is refused.
+    /// past either is refused; a tiny direction (1e-13) still names its side (it is normalized
+    /// before garust's absolute tolerance).
     #[test]
     fn codo_hacia_at_its_edges() {
         let (lu, lf) = (0.25, 0.5);
@@ -505,5 +518,7 @@ mod tests {
                 Err(ErrorPose::SinCodoHacia)
             );
         }
+        let (du, _) = codo_hacia([0.0; 3], [0.0, -0.5, 0.0], (1e-13, 0.0), lu, lf).expect("a side");
+        assert!(du[2] > 0.0, "the elbow forward: {du:?}");
     }
 }

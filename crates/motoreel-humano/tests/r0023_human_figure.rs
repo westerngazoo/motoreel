@@ -803,8 +803,9 @@ mod ac6 {
     }
 
     /// The elbow toward a direction is refused where it cannot be: a grip farther than both links
-    /// reach, nearer than they fold to, a direction along the shoulder-to-grip line or zero, a
-    /// direction not finite, a grip on its shoulder.
+    /// reach, nearer than they fold to, a direction along the shoulder-to-grip line
+    /// (`SinCodoHacia`); a zero direction (`SinDireccion`, as straight arms'); a direction, a grip
+    /// or an opening not finite, naming the field; a grip on its shoulder.
     #[test]
     fn the_elbow_toward_a_direction_rejects_what_it_cannot_join() {
         let (_, q, _) = poses_fbf().into_iter().next().expect("a pose");
@@ -818,7 +819,6 @@ mod ac6 {
             hacia((z, y + 1.5), 0.08, (-1.0, 0.5)),
             hacia((z + 0.04, y), 0.04, (-1.0, 0.5)),
             hacia((z, y - 0.5), 0.0, (0.0, -1.0)),
-            hacia((z, y - 0.5), 0.08, (0.0, 0.0)),
         ] {
             assert!(
                 matches!(Sagital::new(&p, a), Err(ErrorPose::SinCodoHacia)),
@@ -827,9 +827,25 @@ mod ac6 {
             );
         }
         assert!(matches!(
-            Sagital::new(&hacia((z, y - 0.5), 0.08, (f64::NAN, 1.0)), a),
-            Err(ErrorPose::NoFinito { campo: "codo" })
+            Sagital::new(&hacia((z, y - 0.5), 0.08, (0.0, 0.0)), a),
+            Err(ErrorPose::SinDireccion)
         ));
+        let no = [f64::NAN, f64::INFINITY, f64::NEG_INFINITY];
+        for x in no {
+            for (p, campo) in [
+                (hacia((z, y - 0.5), 0.08, (x, 1.0)), "codo"),
+                (hacia((z, y - 0.5), 0.08, (-1.0, x)), "codo"),
+                (hacia((x, y - 0.5), 0.08, (-1.0, 0.5)), "agarre"),
+                (hacia((z, x), 0.08, (-1.0, 0.5)), "agarre"),
+                (hacia((z, y - 0.5), x, (-1.0, 0.5)), "abre"),
+            ] {
+                assert!(
+                    matches!(Sagital::new(&p, a), Err(ErrorPose::NoFinito { campo: c }) if c == campo),
+                    "{:?}",
+                    p.brazos
+                );
+            }
+        }
         assert!(matches!(
             Sagital::new(&hacia((z, y), 0.0, (-1.0, 0.5)), a),
             Err(ErrorPose::Coinciden {

@@ -71,7 +71,7 @@ pub enum ErrorPose {
     NoFinito { campo: &'static str },
     /// Two points that must be apart are within 1 mm.
     Coinciden { de: &'static str, a: &'static str },
-    /// `Brazos::Rectos` with a zero direction.
+    /// `Brazos::Rectos` with a zero direction, or `Brazos::AgarreHacia` with a zero `codo`.
     SinDireccion,
     /// `Brazos::AgarreCodoBajo` with no elbow under the grip that joins the upper arm and the
     /// forearm at their lengths (the grip too far ahead, too near or too far), or with two that
@@ -79,7 +79,7 @@ pub enum ErrorPose {
     SinCodoBajo,
     /// `Brazos::AgarreHacia` with a grip the upper arm and the forearm cannot join at their
     /// lengths (farther than both, nearer than they fold to), or with a direction that names no
-    /// side of the shoulder-to-grip line (along it, or zero).
+    /// side of the shoulder-to-grip line (along it).
     SinCodoHacia,
     /// A turn names a segment the rig does not have.
     Segmento { segmento: String },
@@ -98,7 +98,7 @@ impl fmt::Display for ErrorPose {
             ErrorPose::Coinciden { de, a } => {
                 write!(f, "`{de}` and `{a}` are less than 1 mm apart")
             }
-            ErrorPose::SinDireccion => write!(f, "straight arms need a direction that is not zero"),
+            ErrorPose::SinDireccion => write!(f, "the arms need a direction that is not zero"),
             ErrorPose::SinCodoBajo => {
                 write!(f, "no elbow under the grip joins the arm's two lengths")
             }
