@@ -74,7 +74,8 @@ pub enum ErrorPose {
     /// `Brazos::Rectos` with a zero direction.
     SinDireccion,
     /// `Brazos::AgarreCodoBajo` with no elbow under the grip that joins the upper arm and the
-    /// forearm at their lengths (the grip too far ahead, too near or too far).
+    /// forearm at their lengths (the grip too far ahead, too near or too far), or with two that
+    /// tie (the grip along the branch's hint: `two_link_joint`'s `HintAlongAxis`).
     SinCodoBajo,
     /// A turn names a segment the rig does not have.
     Segmento { segmento: String },
