@@ -133,10 +133,10 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
 | 2026-12-01 | **Accepted**, with OQ-3 as proposed | The owner: «Aceptado» |
 | 2026-12-01 | **The upper arm and the forearm fitted apart**, as an optional third stage of the fit (AC5 amended to say so) | The owner, on the architect's review of SPEC-0023: the fbf code fits the arm as one; the stage keeps the reels' bytes and lets an app fit each person |
 | 2026-12-01 | **A crate of its own, `motoreel-humano`**, instead of a feature-gated module in `motoreel` (§1, AC1, AC2, AC10 amended) | The owner, on the architect's suggestion: the meshes live in the package, no feature flag, the kernel untouched, dependencies pointing to the core |
-| 2026-12-02 | **AC7: the groups without data, neutral and translucent** (AC7 amended) | The owner («sí, hazlo»), on `designer`'s review of the fbf app teaser: toward the shadow, the groups without data read as the scale's 0, and the press's arm and trunk hid its quadriceps. The prototype at 50 % shown to the owner |
-| 2026-12-16 | **AC6: the elbow toward a direction** (`Brazos::AgarreHacia`, additive; `ErrorPose::SinCodoHacia`) | The owner, through the rotorf-sico coordinator: fbf's barbell row closes with the elbow up and back, over the back; `Agarre`'s fixed hint (down and back) draws it under the chest and `AgarreCodoBajo`'s branch picks the lower elbow |
-| 2026-12-15 | **AC6: the elbow under the bar** (`Brazos::AgarreCodoBajo`, additive; `ErrorPose::SinCodoBajo`) | The owner, through the rotorf-sico coordinator: fbf's overhead press models the elbow under the bar (fisico's review), and the drawn figure must match it; `Agarre`'s elbow down and back cannot |
 | 2026-12-01 | **AC4: the head's landmarks ordered by batch**, not by a separating plane (AC4 reworded) | `qa` at sign-off: the asset's skull and jaw touch the neck's muscle (its bytes are pinned by AC1). The neck and the head are already batches after the body (AC7). **Pending the owner's approval on the PR** |
+| 2026-12-02 | **AC7: the groups without data, neutral and translucent** (AC7 amended) | The owner («sí, hazlo»), on `designer`'s review of the fbf app teaser: toward the shadow, the groups without data read as the scale's 0, and the press's arm and trunk hid its quadriceps. The prototype at 50 % shown to the owner |
+| 2026-12-15 | **AC6: the elbow under the bar** (`Brazos::AgarreCodoBajo`, which breaks exhaustive matches on `Brazos` (rotorf-sico #227 was the companion); `ErrorPose::SinCodoBajo`) | The owner, through the rotorf-sico coordinator: fbf's overhead press models the elbow under the bar (fisico's review), and the drawn figure must match it; `Agarre`'s elbow down and back cannot |
+| 2026-12-15 | **AC6: the elbow toward a direction** (`Brazos::AgarreHacia`, which breaks exhaustive matches on `Brazos`, as `AgarreCodoBajo` did (rotorf-sico #228 is the companion); `ErrorPose::SinCodoHacia`) | The owner, through the rotorf-sico coordinator: fbf's barbell row closes with the elbow up and back, over the back; `Agarre`'s fixed hint (down and back) draws it under the chest and `AgarreCodoBajo`'s branch picks the lower elbow |
 
 ## Changelog
 
@@ -145,4 +145,4 @@ written contract; the reels consume it (as they already consume `assets/anatomy/
   sign-off: the asset's skull and jaw touch the neck's muscle. For the owner's approval on the PR.
 - 2026-12-02: AC7 amended: the groups not lit can carry no data, in a neutral at an opacity.
 - 2026-12-15: AC6 amended: the arms may reach the grip with the elbow under it, seen from the side.
-- 2026-12-16: AC6 amended: the arms may reach the grip with the elbow toward a given direction.
+- 2026-12-15: AC6 amended again: the arms may reach the grip with the elbow toward a given direction.
