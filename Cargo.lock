@@ -158,6 +158,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "motoreel-kit"
+version = "0.0.0"
+dependencies = [
+ "garust",
+ "motoreel",
+]
+
+[[package]]
 name = "motoreel-typeset"
 version = "0.0.0"
 dependencies = [

@@ -33,7 +33,7 @@ The concrete commands referenced by `CLAUDE.md` §6 and by the `architect` and
 - **Build command:** `cargo build --workspace`
 - **Test command:** `cargo test --workspace`
 - **Lint command:** `cargo clippy --workspace --all-targets -- -D warnings`
-- **Format-check command:** `cargo fmt -p motoreel -p motoreel-typeset -p motoreel-humano --check`
+- **Format-check command:** `cargo fmt -p motoreel -p motoreel-typeset -p motoreel-humano -p motoreel-kit --check`
   *(scoped per package — kept from when garust was a path dependency that
   `--all` reformatted under the wrong config (garust is by git since R-0024);
   add new workspace members to this command as they appear)*
@@ -49,7 +49,7 @@ The concrete commands referenced by `CLAUDE.md` §6 and by the `architect` and
   rustup toolchain install stable --component clippy --profile minimal
   rustup run stable cargo test --workspace
   rustup run stable cargo clippy --workspace --all-targets -- -D warnings
-  rustup run stable cargo fmt -p motoreel -p motoreel-typeset -p motoreel-humano --check
+  rustup run stable cargo fmt -p motoreel -p motoreel-typeset -p motoreel-humano -p motoreel-kit --check
   ```
 
   Deliberately not pinned via `rust-toolchain.toml`: a pin makes local and
