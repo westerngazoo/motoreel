@@ -17,7 +17,7 @@ use garust::Motor3;
 use motoreel::Track;
 
 use crate::ajuste::Ajuste;
-use crate::cuerpo::cuerpo;
+use crate::cuerpo::{cuerpo_de, Variante};
 use crate::error::ErrorPose;
 use crate::postura::{Lado, Postura};
 
@@ -57,7 +57,7 @@ fn cadena(seg: &str, cx: &Contexto<'_>, hechos: &mut BTreeMap<String, Motor3>) -
     if let Some(m) = hechos.get(seg) {
         return *m;
     }
-    let reposo = cuerpo()
+    let reposo = cuerpo_de(cx.ajuste.base().variante())
         .junta_en_reposo(seg)
         .unwrap_or_else(|| panic!("a row of the embedded rig, or its parent: `{seg}`"));
     let j = cx.ajuste.al_mundo(seg, reposo);
@@ -90,7 +90,7 @@ impl Angulos {
         manos: Manos,
         lado: Option<Lado>,
     ) -> Result<Angulos, ErrorPose> {
-        let c = cuerpo();
+        let c = cuerpo_de(ajuste.base().variante());
         let mut giros_por: BTreeMap<&str, Motor3> = BTreeMap::new();
         for (seg, giro) in giros {
             let segmento = (*seg).to_string();
@@ -161,5 +161,9 @@ impl Postura for Angulos {
 
     fn lado(&self) -> Option<Lado> {
         self.lado
+    }
+
+    fn variante(&self) -> Variante {
+        self.ajuste.base().variante()
     }
 }

@@ -1,10 +1,21 @@
 //! Helpers of R-0023's tests: SHA-256 (FIPS 180-4) and FNV-1a 64 written out, so the crate's
 //! dependency graph stays `motoreel` and `garust` (SPEC-0023 §6); the reference file's reader;
-//! the convex-hull geometry the containment and separation tests use.
+//! the convex-hull geometry the containment and separation tests use; the neutral looks and the
+//! golden frame R-0023 and R-0029 share.
 
 #![allow(dead_code)]
 
-use motoreel::{Layer, Material, Mesh, Object, Rgb, Shape};
+use std::fs;
+use std::path::Path;
+
+use garust::{Motor3, Pga3};
+use motoreel::{
+    Camera, Faceted, Layer, Light, Look, Material, Mesh, Object, PpmSink, Rgb, Scene, Shape,
+};
+use motoreel_humano::{
+    contornos, figura_en, Ajuste, Angulos, Base, Capas, Carne, Fondo, Grupo, Huesos, Lado, Manos,
+    Ropa, Variante,
+};
 
 /// SHA-256 of `data`, as lowercase hex (FIPS 180-4).
 #[must_use]
@@ -264,4 +275,79 @@ fn sha256_test_vectors() {
         sha256(b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"),
         "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
     );
+}
+
+/// The neutral looks of rotorf-sico's exporter (the same literal colours).
+pub fn ropa() -> Ropa {
+    Ropa {
+        piel: neutro(100, 150, 200, Layer::Skin),
+        short: neutro(40, 50, 90, Layer::Skin),
+        tenis: neutro(230, 230, 230, Layer::Skin),
+        tinta: neutro(10, 10, 20, Layer::Skin),
+        hueso_rayos: neutro(220, 240, 250, Layer::Inner),
+    }
+}
+
+pub fn carne() -> Carne {
+    Carne {
+        musculo: neutro(190, 80, 80, Layer::Skin),
+        sombra: neutro(120, 40, 50, Layer::Skin),
+        carga: neutro(250, 140, 30, Layer::Skin),
+        hueso: neutro(160, 170, 200, Layer::Skin),
+        neutro: neutro(150, 155, 170, Layer::Skin),
+    }
+}
+
+/// A variant's figure half out of its skin, the glute lit, from a three-quarter view: one PPM.
+pub fn cuadro_de(variante: Variante, nombre: &str) -> Vec<u8> {
+    let p = Angulos::new(
+        Ajuste::new(Base::del_cuerpo_de(variante), None, None),
+        &[("upper_arm_l", Motor3::rotor(-0.9, Pga3::basis(0b0011)))],
+        Motor3::identity(),
+        Manos::Cerradas,
+        Some(Lado::Izquierdo),
+    )
+    .expect("a pose");
+    let capas = Capas {
+        piel: Some(0.5),
+        musculo: 1.0,
+        enciende: [Some((Grupo::Gluteo, 1.0)), None, None],
+        hueso: Huesos::Vistos,
+        fondo: Fondo::Apaga,
+    };
+    let mut scene = Scene::new(1.0);
+    let around = Motor3::from_unit_quaternion(0.96, 0.0, 0.28, 0.0);
+    let down = Motor3::from_unit_quaternion(0.99, -0.14, 0.0, 0.0);
+    scene.camera = Camera::orthographic(
+        Motor3::translator(0.0, 0.95, 0.0)
+            .compose(&around)
+            .compose(&down)
+            .compose(&Motor3::translator(0.0, 0.0, 5.0)),
+    );
+    let mut objetos = contornos(&ropa(), &p, capas.piel).expect("hulls");
+    objetos.push(Object::edges(Vec::new()));
+    objetos.extend(figura_en(&ropa(), &carne(), &p, capas, Vec::new()).expect("draws"));
+    for o in objetos {
+        scene.add(o);
+    }
+    let faceted = Faceted::new(3, 0.004).expect("valid");
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(nombre);
+    if dir.exists() {
+        fs::remove_dir_all(&dir).expect("clean");
+    }
+    let mut sink = PpmSink::with_view(&dir, (90, 180), (1.2, 2.4)).expect("sink");
+    use motoreel::FrameSink;
+    sink.frame(
+        0,
+        &scene.eval_with(
+            0.0,
+            &Look {
+                finish: &faceted,
+                light: Light::new([-0.6, 0.6, 0.52]).expect("light"),
+                seed: 3,
+            },
+        ),
+    )
+    .expect("frame");
+    fs::read(dir.join("frame_00000.ppm")).expect("read")
 }

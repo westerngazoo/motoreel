@@ -2,12 +2,12 @@
 //! the arm in two (optional) and the legs' and the trunk's segments (optional). Stages 1 and 3
 //! are fbf's operations written out, so a figure fitted as fbf fits it is drawn to the bit.
 
-use crate::cuerpo::cuerpo;
+use crate::cuerpo::{cuerpo_de, Variante};
 use crate::error::ErrorMedidas;
 
-/// The asset's rest joints the fit reads: the left shoulder and grip.
-fn hombro_agarre_en_reposo() -> ([f64; 3], [f64; 3]) {
-    let c = cuerpo();
+/// The variant's rest joints the fit reads: the left shoulder and grip.
+fn hombro_agarre_en_reposo(v: Variante) -> ([f64; 3], [f64; 3]) {
+    let c = cuerpo_de(v);
     (c.requerida("upper_arm_l"), c.requerida("grip_l"))
 }
 
@@ -31,9 +31,11 @@ fn es_brazo(seg: &str) -> bool {
         .any(|p| seg.starts_with(p))
 }
 
-/// Stage 1: the shoulder's height and the shoulder-to-grip length (m).
+/// Stage 1: the shoulder's height and the shoulder-to-grip length (m), of one body
+/// [`Variante`] (the heroic one unless made with [`Base::para`] or [`Base::del_cuerpo_de`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Base {
+    variante: Variante,
     alto_hombro: f64,
     hombro_agarre: f64,
 }
@@ -46,21 +48,47 @@ impl Base {
     /// [`ErrorMedidas`] naming the field, for a value not finite, not positive, or outside
     /// 0.5× to 2× the asset's own.
     pub fn new(alto_hombro: f64, hombro_agarre: f64) -> Result<Base, ErrorMedidas> {
-        let (h, g) = hombro_agarre_en_reposo();
+        Base::para(Variante::Heroico, alto_hombro, hombro_agarre)
+    }
+
+    /// [`Base::new`] for the body of `variante`: the lengths are checked against that body's own.
+    ///
+    /// # Errors
+    /// As [`Base::new`].
+    pub fn para(
+        variante: Variante,
+        alto_hombro: f64,
+        hombro_agarre: f64,
+    ) -> Result<Base, ErrorMedidas> {
+        let (h, g) = hombro_agarre_en_reposo(variante);
         Ok(Base {
+            variante,
             alto_hombro: largo("alto_hombro", alto_hombro, h[1])?,
             hombro_agarre: largo("hombro_agarre", hombro_agarre, h[1] - g[1])?,
         })
     }
 
-    /// The asset's own: the identity, up to rounding.
+    /// The heroic asset's own: the identity, up to rounding.
     #[must_use]
     pub fn del_cuerpo() -> Base {
-        let (h, g) = hombro_agarre_en_reposo();
+        Base::del_cuerpo_de(Variante::Heroico)
+    }
+
+    /// The asset's own of `variante`: the identity, up to rounding.
+    #[must_use]
+    pub fn del_cuerpo_de(variante: Variante) -> Base {
+        let (h, g) = hombro_agarre_en_reposo(variante);
         Base {
+            variante,
             alto_hombro: h[1],
             hombro_agarre: h[1] - g[1],
         }
+    }
+
+    /// The body this base is of.
+    #[must_use]
+    pub fn variante(&self) -> Variante {
+        self.variante
     }
 
     #[must_use]
@@ -101,7 +129,7 @@ impl TramosBrazo {
         let y = |seg: &str| {
             b.al_mundo(
                 seg,
-                cuerpo()
+                cuerpo_de(base.variante)
                     .junta_en_reposo(seg)
                     .unwrap_or_else(|| panic!("`Cuerpo::parse` requires `{seg}`")),
             )[1]
@@ -134,7 +162,7 @@ pub struct Medidas {
 }
 
 impl Medidas {
-    /// The four lengths, each checked against the asset's own.
+    /// The four lengths, each checked against the heroic asset's own.
     ///
     /// # Errors
     /// [`ErrorMedidas`] naming the first field that fails, in argument order.
@@ -144,7 +172,21 @@ impl Medidas {
         tronco: f64,
         tobillo: f64,
     ) -> Result<Medidas, ErrorMedidas> {
-        let c = cuerpo();
+        Medidas::para(Variante::Heroico, muslo, espinilla, tronco, tobillo)
+    }
+
+    /// [`Medidas::new`] checked against the body of `variante`.
+    ///
+    /// # Errors
+    /// As [`Medidas::new`].
+    pub fn para(
+        variante: Variante,
+        muslo: f64,
+        espinilla: f64,
+        tronco: f64,
+        tobillo: f64,
+    ) -> Result<Medidas, ErrorMedidas> {
+        let c = cuerpo_de(variante);
         let y = |s: &'static str| c.requerida(s)[1];
         let (cad, rod, hom, tob) = (y("thigh_l"), y("shin_l"), y("upper_arm_l"), y("foot_l"));
         Ok(Medidas {
@@ -192,6 +234,7 @@ impl Medidas {
 /// Stage 1 with its factors (fbf's `humano::Ajuste`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Base1 {
+    variante: Variante,
     hombro: [f64; 3],
     escala: f64,
     k_brazo: f64,
@@ -199,9 +242,10 @@ struct Base1 {
 
 impl Base1 {
     fn new(b: Base) -> Base1 {
-        let (hombro, agarre) = hombro_agarre_en_reposo();
+        let (hombro, agarre) = hombro_agarre_en_reposo(b.variante);
         let escala = b.alto_hombro / hombro[1];
         Base1 {
+            variante: b.variante,
             hombro,
             escala,
             k_brazo: b.hombro_agarre / (escala * (hombro[1] - agarre[1])),
@@ -232,7 +276,7 @@ struct Brazo2 {
 
 impl Brazo2 {
     fn new(b: &Base1, t: TramosBrazo, l: &str) -> Brazo2 {
-        let c = cuerpo();
+        let c = cuerpo_de(b.variante);
         let y = |seg: String| {
             b.al_mundo(
                 &seg,
@@ -277,7 +321,7 @@ struct Alturas {
 
 impl Alturas {
     fn de(b: &Base1) -> Alturas {
-        let c = cuerpo();
+        let c = cuerpo_de(b.variante);
         let y = |s: &'static str| b.al_mundo(s, c.requerida(s))[1];
         Alturas {
             cadera: y("thigh_l"),
@@ -298,7 +342,7 @@ struct Piernas {
     tronco: f64,
 }
 
-/// The fit of the embedded body: stage 1, and stages 2 and 3 when given. Its factors are
+/// The fit of an embedded body (its [`Base`]'s variant): stage 1, and stages 2 and 3 when given. Its factors are
 /// computed once, in [`Ajuste::new`]; its fields are private so they cannot go stale.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ajuste {
@@ -390,7 +434,9 @@ impl Ajuste {
     /// places or chains the joints: `Sagital`, `Angulos`).
     #[must_use]
     pub fn junta(&self, seg: &str) -> Option<[f64; 3]> {
-        cuerpo().junta_en_reposo(seg).map(|p| self.al_mundo(seg, p))
+        cuerpo_de(self.base.variante)
+            .junta_en_reposo(seg)
+            .map(|p| self.al_mundo(seg, p))
     }
 
     /// The four lengths the sagittal pose uses: stage 3's, or those stages 1–2 give.

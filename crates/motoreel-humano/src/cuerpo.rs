@@ -1,4 +1,4 @@
-//! The body: the four embedded files, parsed once (SPEC-0023 §2.3).
+//! The bodies: each variant's four embedded files, parsed once (SPEC-0023 §2.3, R-0029).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
@@ -7,10 +7,50 @@ use motoreel::{rig, Axes, Obj};
 
 use crate::error::ErrorCuerpo;
 
-const PIEL: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/skin.obj"));
-const MUSCULO: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/muscle.obj"));
-const HUESO: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/bone.obj"));
-const JUNTAS: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/joints.tsv"));
+/// A body to draw: the figure the first reels were made with, or the feminine one beside it
+/// (R-0029). Both are in the same rig contract, so a pose, a fit and a drawing work on either.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Variante {
+    /// The heroic build every packaged reel uses: `assets/`.
+    #[default]
+    Heroico,
+    /// The feminine build (a higher waist-to-hip ratio, a narrower waist, defined legs):
+    /// `assets/femenina/`.
+    Femenina,
+}
+
+impl Variante {
+    /// Every variant, in declaration order.
+    pub const TODAS: [Variante; 2] = [Variante::Heroico, Variante::Femenina];
+
+    /// The variant's parsed body: the one [`cuerpo_de`] returns.
+    #[must_use]
+    pub fn cuerpo(self) -> &'static Cuerpo {
+        cuerpo_de(self)
+    }
+}
+
+/// A variant's four embedded files, in the order of [`Cuerpo::parse`]'s arguments.
+struct Archivos {
+    piel: &'static str,
+    musculo: &'static str,
+    hueso: &'static str,
+    juntas: &'static str,
+}
+
+macro_rules! archivos {
+    ($carpeta:literal) => {
+        Archivos {
+            piel: include_str!(concat!(env!("CARGO_MANIFEST_DIR"), $carpeta, "skin.obj")),
+            musculo: include_str!(concat!(env!("CARGO_MANIFEST_DIR"), $carpeta, "muscle.obj")),
+            hueso: include_str!(concat!(env!("CARGO_MANIFEST_DIR"), $carpeta, "bone.obj")),
+            juntas: include_str!(concat!(env!("CARGO_MANIFEST_DIR"), $carpeta, "joints.tsv")),
+        }
+    };
+}
+
+const HEROICO: Archivos = archivos!("/assets/");
+const FEMENINA: Archivos = archivos!("/assets/femenina/");
 
 /// The segments the crate reads by name: a rig without one of them is rejected.
 const REQUERIDAS: [&str; 16] = [
@@ -110,17 +150,32 @@ impl Cuerpo {
     }
 }
 
-/// The embedded body, parsed on first use.
+/// The embedded body of `variante`, parsed on first use.
 ///
 /// # Panics
 /// Never in a build whose tests passed: the embedded files are compile-time constants that the
-/// crate's tests parse (`ac3::a_rig_without_a_shoulder_is_an_error`), so the panic, kept with its
-/// message, is unreachable (SPEC-0023 §2.3).
+/// crate's tests parse (`ac3::a_rig_without_a_shoulder_is_an_error`, and R-0029's for each
+/// variant), so the panic, kept with its message, is unreachable (SPEC-0023 §2.3).
+#[must_use]
+pub fn cuerpo_de(variante: Variante) -> &'static Cuerpo {
+    static HEROICO_: OnceLock<Cuerpo> = OnceLock::new();
+    static FEMENINA_: OnceLock<Cuerpo> = OnceLock::new();
+    let (celda, a) = match variante {
+        Variante::Heroico => (&HEROICO_, HEROICO),
+        Variante::Femenina => (&FEMENINA_, FEMENINA),
+    };
+    celda.get_or_init(|| {
+        Cuerpo::parse(a.piel, a.musculo, a.hueso, a.juntas)
+            .unwrap_or_else(|e| panic!("motoreel-humano's embedded {variante:?} body: {e}"))
+    })
+}
+
+/// The heroic body, the one every function used before R-0029 added a variant: shorthand for
+/// `cuerpo_de(Variante::Heroico)`.
+///
+/// # Panics
+/// Never: see [`cuerpo_de`].
 #[must_use]
 pub fn cuerpo() -> &'static Cuerpo {
-    static C: OnceLock<Cuerpo> = OnceLock::new();
-    C.get_or_init(|| {
-        Cuerpo::parse(PIEL, MUSCULO, HUESO, JUNTAS)
-            .unwrap_or_else(|e| panic!("motoreel-humano's embedded body: {e}"))
-    })
+    cuerpo_de(Variante::Heroico)
 }

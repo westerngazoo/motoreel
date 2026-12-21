@@ -22,7 +22,6 @@
 
 use motoreel::{rig, Material, Mesh, MeshError, Object, Peel};
 
-use crate::cuerpo::cuerpo;
 use crate::postura::{mover, piel, Postura};
 
 /// The material of a bone that shows with the muscles on.
@@ -265,7 +264,7 @@ pub fn figura_en(
     c: Capas,
     con: Vec<Object>,
 ) -> Result<Vec<Object>, MeshError> {
-    let d = cuerpo();
+    let d = p.variante().cuerpo();
     // the body, then the skin's pelvis if the pose asks, the neck and the head: each a batch
     let mut lotes: [Vec<Object>; 4] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
     let lote = |seg: &str| match seg {
