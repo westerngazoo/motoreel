@@ -20,7 +20,7 @@ are the output of two Blender scripts kept outside it (R-0023 OQ-1), copied byte
   <https://static.makehumancommunity.org/about/license.html>.
 - **Regenerated** in the owner's repository `westerngazoo/rotorf-sico`, at commit `a807fee`, by
   `fbf/tools/blender/humano.py` (the skin and the rig) and `fbf/tools/blender/humano_dentro.py`
-  (the muscles and the bones), run with Blender 5.3.0 and the MPFB add-on 2.0.18; the `femenina/` files at commit `89ca0c6a` of the same repository (the `femenina` argument of `humano.py`). With the same
+  (the muscles and the bones), run with Blender 5.3.0 and the MPFB add-on 2.0.18; the `femenina/` files at commit `9b735d0f` of the same repository (the `femenina` argument of `humano.py`). With the same
   versions the scripts write the same bytes (fixed parameters, no randomness).
 - **MPFB** (the add-on the scripts drive) is **GPL-3.0-or-later**
   (<https://extensions.blender.org/add-ons/mpfb/>). It is only run, to model: none of its code,

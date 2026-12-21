@@ -157,19 +157,19 @@ mod ac1 {
                 [
                     (
                         "skin.obj",
-                        "777b6763d6bf94907c7cd89c6cc15debd322f9ab922d8599913a8b99791b3a15",
+                        "7932df1f2ef8995e4607477eddedf8f9b230f745aefe99694c689ea23bf39bf6",
                     ),
                     (
                         "muscle.obj",
-                        "db41793003834ebdea661d6b4a85ac0a40dd6fff4138c49869c6e465f90a7593",
+                        "b782fe85a165c054d2490a0d66fb43e0166a1ce321185f43d068f399096fd81d",
                     ),
                     (
                         "bone.obj",
-                        "6e49091acde49e82532658726272793a4e6ef4383838a9f0166bfc2aaca254eb",
+                        "6b0db41d5ef07a1abdcacbd1bcfd2ab886b78c00cdb187fc62164e8ae0850863",
                     ),
                     (
                         "joints.tsv",
-                        "4fb888313fc3839beefb4ed24621435721a5198b390eec79538faf359e7b5cfb",
+                        "bfebad62135b0e6bebc80dc8ce88d7d1c7ca99eb28522f3932b2f7db192252bc",
                     ),
                 ],
             ),
