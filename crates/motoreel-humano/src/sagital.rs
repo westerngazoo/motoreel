@@ -21,6 +21,7 @@ use garust::{Motor3, Pga3};
 use motoreel::Track;
 
 use crate::ajuste::Ajuste;
+use crate::cuerpo::Variante;
 use crate::error::ErrorPose;
 use crate::postura::{Lado, Postura};
 
@@ -470,6 +471,10 @@ impl Postura for Sagital {
 
     fn pelvis_encima(&self) -> bool {
         self.pelvis_encima
+    }
+
+    fn variante(&self) -> Variante {
+        self.ajuste.base().variante()
     }
 }
 

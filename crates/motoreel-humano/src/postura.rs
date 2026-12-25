@@ -4,7 +4,7 @@ use garust::pga::Point;
 use motoreel::{rig, Mesh, MeshError, Track};
 
 use crate::capas::Ropa;
-use crate::cuerpo::cuerpo;
+use crate::cuerpo::Variante;
 
 /// A side of the figure.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,6 +42,12 @@ pub trait Postura {
     /// order as the camera turns. False by default.
     fn pelvis_encima(&self) -> bool {
         false
+    }
+    /// The body this pose draws (R-0029): the heroic one by default, so a pose written before
+    /// the variants keeps drawing it. [`crate::Sagital`] and [`crate::Angulos`] answer with their
+    /// fit's; a scene's own pose answers with the variant its `al_mundo` was fitted for.
+    fn variante(&self) -> Variante {
+        Variante::Heroico
     }
 }
 
@@ -86,7 +92,9 @@ pub fn piel(
         _ => None,
     };
     let mut out = Vec::new();
-    for (parte, malla) in cuerpo()
+    for (parte, malla) in p
+        .variante()
+        .cuerpo()
         .piel
         .meshes(viste)
         .unwrap_or_else(|e| panic!("the embedded skin binds every name: {e}"))

@@ -9,7 +9,7 @@ OQ-2); this document is in English, as the rest of the docs.
 A faceted body of real proportions (a heroic build, faceless), 1.75 m tall at rest, in rigid
 convex segments, with two layers under its skin: its muscle groups and a shaped skeleton. The
 four files are in `crates/motoreel-humano/assets/`, embedded in the crate, with their origin in
-its `LICENSES.md` (MakeHuman, CC0). Every function works on that one body, `cuerpo()`.
+its `LICENSES.md` (MakeHuman, CC0). Every function works on that body, `cuerpo()`, unless the fit names the other one (R-0029): `Variante::Femenina`, in `assets/femenina/`, the same rig and groups with a narrower waist (waist-to-hip ratio 0.70 to 0.72 against the heroic build's 0.88), defined legs and moderate shoulders. A figure's variant travels in its `Base` (`Base::para`, `Base::del_cuerpo_de`) and a pose reports it with `Postura::variante` (heroic by default).
 
 ## 2. The rig
 

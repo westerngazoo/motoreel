@@ -6,52 +6,45 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use common::{bits, caja, fuera, hash, neutro, planos, referencia, sha256, volumen, xyz};
-use garust::{Motor3, Pga3};
-use motoreel::{
-    Axes, Camera, Faceted, Layer, Light, Look, Material, Mesh, Obj, Object, PpmSink, Scene, Shape,
-    Track,
+use common::{
+    bits, caja, carne, cuadro_de, fuera, hash, neutro, planos, referencia, ropa, sha256, volumen,
+    xyz,
 };
+use garust::{Motor3, Pga3};
+use motoreel::{Axes, Layer, Material, Mesh, Obj, Object, Shape, Track};
 use motoreel_humano::{
-    contornos, cuerpo, figura_en, Ajuste, Angulos, Base, Brazos, Capas, Carne, Cuerpo, ErrorCuerpo,
-    ErrorMedidas, ErrorPose, Fondo, Grupo, Huesos, Lado, Manos, Medidas, PoseSagital, Postura,
-    Ropa, Sagital, TramosBrazo,
+    contornos, cuerpo, figura_en, Ajuste, Angulos, Base, Brazos, Capas, Cuerpo, ErrorCuerpo,
+    ErrorMedidas, ErrorPose, Fondo, Grupo, Lado, Manos, Medidas, PoseSagital, Postura, Sagital,
+    TramosBrazo, Variante,
 };
 
-fn assets() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("assets")
+/// A variant's asset folder (R-0029): the heroic files are in `assets/`, the feminine ones in
+/// `assets/femenina/`.
+fn assets_de(v: Variante) -> PathBuf {
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+    match v {
+        Variante::Heroico => base,
+        Variante::Femenina => base.join("femenina"),
+    }
 }
 
 fn leer(nombre: &str) -> String {
-    fs::read_to_string(assets().join(nombre)).unwrap_or_else(|e| panic!("{nombre}: {e}"))
+    leer_de(Variante::Heroico, nombre)
+}
+
+fn leer_de(v: Variante, nombre: &str) -> String {
+    fs::read_to_string(assets_de(v).join(nombre)).unwrap_or_else(|e| panic!("{nombre}: {e}"))
 }
 
 fn capa(archivo: &str) -> Vec<(String, Mesh)> {
-    Obj::parse(&leer(archivo), Axes::ZUp)
+    capa_de(Variante::Heroico, archivo)
+}
+
+fn capa_de(v: Variante, archivo: &str) -> Vec<(String, Mesh)> {
+    Obj::parse(&leer_de(v, archivo), Axes::ZUp)
         .expect("parses")
         .meshes(|_| Some(neutro(0, 0, 0, Layer::Solid)))
         .expect("binds")
-}
-
-/// The neutral looks of rotorf-sico's exporter (the same literal colours).
-fn ropa() -> Ropa {
-    Ropa {
-        piel: neutro(100, 150, 200, Layer::Skin),
-        short: neutro(40, 50, 90, Layer::Skin),
-        tenis: neutro(230, 230, 230, Layer::Skin),
-        tinta: neutro(10, 10, 20, Layer::Skin),
-        hueso_rayos: neutro(220, 240, 250, Layer::Inner),
-    }
-}
-
-fn carne() -> Carne {
-    Carne {
-        musculo: neutro(190, 80, 80, Layer::Skin),
-        sombra: neutro(120, 40, 50, Layer::Skin),
-        carga: neutro(250, 140, 30, Layer::Skin),
-        hueso: neutro(160, 170, 200, Layer::Skin),
-        neutro: neutro(150, 155, 170, Layer::Skin),
-    }
 }
 
 /// The fbf fit: the inputs as fbf computes them, read as bits from the reference.
@@ -133,29 +126,58 @@ fn cerca(a: [f64; 3], b: [f64; 3], tol: f64) -> bool {
 mod ac1 {
     use super::*;
 
-    /// The four files are the bytes the fbf reels were reviewed with (rotorf-sico, a807fee).
+    /// The four files are the bytes the fbf reels were reviewed with (rotorf-sico, a807fee), and
+    /// the feminine variant's four are the bytes of R-0029's review.
     #[test]
     fn the_asset_is_the_reviewed_bytes() {
-        for (archivo, suma) in [
+        for (variante, sumas) in [
             (
-                "skin.obj",
-                "e7e8d2d47a35fb430ec3642f2b6cefd2acdbd2e4548c26d12dff10d267bd0fe2",
+                Variante::Heroico,
+                [
+                    (
+                        "skin.obj",
+                        "e7e8d2d47a35fb430ec3642f2b6cefd2acdbd2e4548c26d12dff10d267bd0fe2",
+                    ),
+                    (
+                        "muscle.obj",
+                        "0ff9b61a6d9ec9ec28fd8e9c0b6c67f3d751c4aeedafe693515ea292d4958f6c",
+                    ),
+                    (
+                        "bone.obj",
+                        "05dbe4fe23e3537fe7d825d2fdc13e97a9af22146844ae405c3be80db8b236e0",
+                    ),
+                    (
+                        "joints.tsv",
+                        "f0c81c8764e8de13a0216308dec81edbc68a5d80b9501508788c3f8bcef2ea4c",
+                    ),
+                ],
             ),
             (
-                "muscle.obj",
-                "0ff9b61a6d9ec9ec28fd8e9c0b6c67f3d751c4aeedafe693515ea292d4958f6c",
-            ),
-            (
-                "bone.obj",
-                "05dbe4fe23e3537fe7d825d2fdc13e97a9af22146844ae405c3be80db8b236e0",
-            ),
-            (
-                "joints.tsv",
-                "f0c81c8764e8de13a0216308dec81edbc68a5d80b9501508788c3f8bcef2ea4c",
+                Variante::Femenina,
+                [
+                    (
+                        "skin.obj",
+                        "7932df1f2ef8995e4607477eddedf8f9b230f745aefe99694c689ea23bf39bf6",
+                    ),
+                    (
+                        "muscle.obj",
+                        "b782fe85a165c054d2490a0d66fb43e0166a1ce321185f43d068f399096fd81d",
+                    ),
+                    (
+                        "bone.obj",
+                        "6b0db41d5ef07a1abdcacbd1bcfd2ab886b78c00cdb187fc62164e8ae0850863",
+                    ),
+                    (
+                        "joints.tsv",
+                        "bfebad62135b0e6bebc80dc8ce88d7d1c7ca99eb28522f3932b2f7db192252bc",
+                    ),
+                ],
             ),
         ] {
-            let bytes = fs::read(assets().join(archivo)).expect(archivo);
-            assert_eq!(sha256(&bytes), suma, "{archivo}");
+            for (archivo, suma) in sumas {
+                let bytes = fs::read(assets_de(variante).join(archivo)).expect(archivo);
+                assert_eq!(sha256(&bytes), suma, "{variante:?} {archivo}");
+            }
         }
     }
 }
@@ -166,13 +188,15 @@ mod ac2 {
     #[test]
     fn every_asset_file_has_a_licence_row() {
         let licencias = leer("LICENSES.md");
-        for archivo in ["skin.obj", "muscle.obj", "bone.obj", "joints.tsv"] {
-            assert!(
-                licencias
-                    .lines()
-                    .any(|l| l.starts_with(&format!("| `{archivo}` |"))),
-                "{archivo} has no row"
-            );
+        for carpeta in ["", "femenina/"] {
+            for archivo in ["skin.obj", "muscle.obj", "bone.obj", "joints.tsv"] {
+                assert!(
+                    licencias
+                        .lines()
+                        .any(|l| l.starts_with(&format!("| `{carpeta}{archivo}` |"))),
+                    "{carpeta}{archivo} has no row"
+                );
+            }
         }
         for debe in ["CC0", "MakeHuman", "MPFB", "GPL", "rotorf-sico"] {
             assert!(licencias.contains(debe), "LICENSES.md names {debe}");
@@ -183,8 +207,8 @@ mod ac2 {
 mod ac3 {
     use super::*;
 
-    fn segmentos() -> BTreeSet<String> {
-        motoreel::rig::joints(&leer("joints.tsv"))
+    fn segmentos(v: Variante) -> BTreeSet<String> {
+        motoreel::rig::joints(&leer_de(v, "joints.tsv"))
             .expect("the rig")
             .into_iter()
             .map(|j| j.segment)
@@ -195,14 +219,20 @@ mod ac3 {
     /// part of its segment (a hand's bone inside both hands, open and closed).
     #[test]
     fn every_part_rides_a_segment_inside_its_skin() {
-        let rig = segmentos();
-        let pieles: Vec<(String, Mesh)> = capa("skin.obj")
+        for v in Variante::TODAS {
+            parts_ride_inside_their_skin(v);
+        }
+    }
+
+    fn parts_ride_inside_their_skin(v: Variante) {
+        let rig = segmentos(v);
+        let pieles: Vec<(String, Mesh)> = capa_de(v, "skin.obj")
             .into_iter()
             .filter(|(n, _)| !n.ends_with("_ink"))
             .collect();
         let mut cuenta = 0;
         for archivo in ["muscle.obj", "bone.obj"] {
-            for (parte, malla) in capa(archivo) {
+            for (parte, malla) in capa_de(v, archivo) {
                 let seg = motoreel::rig::segment(&parte);
                 assert!(rig.contains(seg), "{parte} rides no segment");
                 let hondos: Vec<f64> = pieles
@@ -242,14 +272,16 @@ mod ac3 {
 
     #[test]
     fn every_part_is_wound_outward() {
-        for archivo in ["skin.obj", "muscle.obj", "bone.obj"] {
-            for (parte, malla) in capa(archivo) {
-                let v = volumen(&malla);
-                // an ink hull is reversed on purpose: it is wound inward
-                if parte.ends_with("_ink") {
-                    assert!(v < 0.0, "{parte}");
-                } else {
-                    assert!(v > 0.0, "{parte} is wound inward");
+        for var in Variante::TODAS {
+            for archivo in ["skin.obj", "muscle.obj", "bone.obj"] {
+                for (parte, malla) in capa_de(var, archivo) {
+                    let v = volumen(&malla);
+                    // an ink hull is reversed on purpose: it is wound inward
+                    if parte.ends_with("_ink") {
+                        assert!(v < 0.0, "{var:?} {parte}");
+                    } else {
+                        assert!(v > 0.0, "{var:?} {parte} is wound inward");
+                    }
                 }
             }
         }
@@ -257,13 +289,15 @@ mod ac3 {
 
     #[test]
     fn each_hand_comes_open_and_closed() {
-        let piel = capa("skin.obj");
-        for l in ["l", "r"] {
-            for forma in ["hand", "fist"] {
-                assert!(
-                    piel.iter().any(|(n, _)| *n == format!("hand_{l}.{forma}")),
-                    "hand_{l}.{forma}"
-                );
+        for v in Variante::TODAS {
+            let piel = capa_de(v, "skin.obj");
+            for l in ["l", "r"] {
+                for forma in ["hand", "fist"] {
+                    assert!(
+                        piel.iter().any(|(n, _)| *n == format!("hand_{l}.{forma}")),
+                        "{v:?} hand_{l}.{forma}"
+                    );
+                }
             }
         }
     }
@@ -312,15 +346,21 @@ mod ac4 {
     /// With the muscles on, a face plane separates every landmark bone from every muscle near it.
     #[test]
     fn a_plane_separates_each_landmark_from_each_muscle() {
-        let nombres = motoreel::rig::first_materials(&leer("bone.obj"));
+        for v in Variante::TODAS {
+            a_plane_separates_them(v);
+        }
+    }
+
+    fn a_plane_separates_them(v: Variante) {
+        let nombres = motoreel::rig::first_materials(&leer_de(v, "bone.obj"));
         // The head's landmarks (skull, jaw) touch the neck's muscle and no plane separates
         // them: they are ordered by batch instead (`the_head_is_ordered_by_batch`).
         let cuerpo_ = |n: &str| !matches!(motoreel::rig::segment(n), "neck" | "head");
-        let vistos: Vec<(String, Mesh)> = capa("bone.obj")
+        let vistos: Vec<(String, Mesh)> = capa_de(v, "bone.obj")
             .into_iter()
             .filter(|(n, _)| cuerpo_(n) && nombres.get(n).is_some_and(|m| m == "inner_landmark"))
             .collect();
-        let musculos: Vec<(String, Mesh)> = capa("muscle.obj")
+        let musculos: Vec<(String, Mesh)> = capa_de(v, "muscle.obj")
             .into_iter()
             .filter(|(n, _)| cuerpo_(n))
             .collect();
@@ -381,9 +421,14 @@ mod ac4 {
 
     #[test]
     fn the_layers_stay_low_poly() {
-        for archivo in ["skin.obj", "muscle.obj", "bone.obj"] {
-            let triangulos: usize = capa(archivo).iter().map(|(_, m)| m.faces().len()).sum();
-            assert!(triangulos <= 4000, "{archivo}: {triangulos}");
+        for v in Variante::TODAS {
+            for archivo in ["skin.obj", "muscle.obj", "bone.obj"] {
+                let triangulos: usize = capa_de(v, archivo)
+                    .iter()
+                    .map(|(_, m)| m.faces().len())
+                    .sum();
+                assert!(triangulos <= 4000, "{v:?} {archivo}: {triangulos}");
+            }
         }
     }
 
@@ -1506,58 +1551,8 @@ mod ac8 {
 mod ac9 {
     use super::*;
 
-    /// The figure half out of its skin, the glute lit, from a three-quarter view: one PPM.
     fn golden(nombre: &str) -> Vec<u8> {
-        let p = Angulos::new(
-            Ajuste::new(Base::del_cuerpo(), None, None),
-            &[("upper_arm_l", Motor3::rotor(-0.9, Pga3::basis(0b0011)))],
-            Motor3::identity(),
-            Manos::Cerradas,
-            Some(Lado::Izquierdo),
-        )
-        .expect("a pose");
-        let capas = Capas {
-            piel: Some(0.5),
-            musculo: 1.0,
-            enciende: [Some((Grupo::Gluteo, 1.0)), None, None],
-            hueso: Huesos::Vistos,
-            fondo: Fondo::Apaga,
-        };
-        let mut scene = Scene::new(1.0);
-        let around = Motor3::from_unit_quaternion(0.96, 0.0, 0.28, 0.0);
-        let down = Motor3::from_unit_quaternion(0.99, -0.14, 0.0, 0.0);
-        scene.camera = Camera::orthographic(
-            Motor3::translator(0.0, 0.95, 0.0)
-                .compose(&around)
-                .compose(&down)
-                .compose(&Motor3::translator(0.0, 0.0, 5.0)),
-        );
-        let mut objetos = contornos(&ropa(), &p, capas.piel).expect("hulls");
-        objetos.push(Object::edges(Vec::new()));
-        objetos.extend(figura_en(&ropa(), &carne(), &p, capas, Vec::new()).expect("draws"));
-        for o in objetos {
-            scene.add(o);
-        }
-        let faceted = Faceted::new(3, 0.004).expect("valid");
-        let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(nombre);
-        if dir.exists() {
-            fs::remove_dir_all(&dir).expect("clean");
-        }
-        let mut sink = PpmSink::with_view(&dir, (90, 180), (1.2, 2.4)).expect("sink");
-        use motoreel::FrameSink;
-        sink.frame(
-            0,
-            &scene.eval_with(
-                0.0,
-                &Look {
-                    finish: &faceted,
-                    light: Light::new([-0.6, 0.6, 0.52]).expect("light"),
-                    seed: 3,
-                },
-            ),
-        )
-        .expect("frame");
-        fs::read(dir.join("frame_00000.ppm")).expect("read")
+        cuadro_de(Variante::Heroico, nombre)
     }
 
     #[test]
